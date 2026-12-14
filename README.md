@@ -43,6 +43,8 @@
 
 还有红狼、蜂医、露娜等 [17 位可选伙伴](https://pet.satloot.com/#pals)。在「宠物 → 更多角色」里单独添加，或下载 [离线角色包 · 335 MiB](https://github.com/q3579338/dsh-pet/releases/download/bigfish-0.4.9-codex.49/BigFish-0.4.9-codex.49-optional-pets.zip)。
 
+想看麦晓雯的造型草稿，或研究小黑裙怎么跟着动作走？[下载美术源文件 · 292 MiB](https://github.com/q3579338/dsh-pet/releases/tag/pet-artwork-v1)，里面有 159 张原图和图集、角色动作编排与换装脚本。只想养桌宠可以跳过这个包。
+
 ## 第一次用，下载这一个包就够了
 
 1. [**下载 Windows 绿色版**](https://github.com/q3579338/dsh-pet/releases/download/bigfish-0.4.9-codex.49/BigFish-0.4.9-codex.49-win-x64.zip)，把 ZIP 完整解压到新目录。
