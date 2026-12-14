@@ -10,6 +10,7 @@ import { CODEX_SPEECH_ID } from '../../host/voice/codex/provider.ts';
 import { EDGE_PROVIDER_ID } from '../../host/voice/builtin-edge.ts';
 import { DEFAULT_VOICE } from '../../host/voice/voices.ts';
 import { limitedVoiceId } from '../../host/voice/types.ts';
+import { seedBundledPetPacks } from '../../host/pet-packs.ts';
 
 /** 缺省识别使用 Codex 听写，朗读使用原版晓伊；已保存的选择与播报开关继续保留。 */
 function localSpeechDefaults(config: Record<string, unknown>): Record<string, unknown> {
@@ -32,7 +33,9 @@ export function useCodexProfile(): void {
 
 /** 初次启动只写独立目录的偏好；自动调用模型的碎碎念由用户在设置页开启。 */
 export function seedCodexProfile(paths: ConfigPaths): void {
-  if (process.env.DSH_PET_CODEX !== '1' || (paths.legacyUserFile && existsSync(paths.legacyUserFile))) return;
+  if (process.env.DSH_PET_CODEX !== '1') return;
+  seedBundledPetPacks(paths, console.warn);
+  if (paths.legacyUserFile && existsSync(paths.legacyUserFile)) return;
   const defaults = readJsonc(paths.defaultFile);
   if (!defaults || !Array.isArray(defaults.pets)) throw new Error('大肥鱼内置配置不可用，请重新解压完整程序。');
   const pets = defaults.pets.map((pet: Record<string, unknown>) => ({

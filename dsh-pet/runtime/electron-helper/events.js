@@ -34,7 +34,8 @@ PetSprite.prototype.onWorkTick = function onWorkTick(snapshot, tick) {
     // 睡觉时前台那段是睡姿循环：改掉它的 loop/onended 会既打断睡姿又把随机链拽回来，跳过。
     if (!this.sleeping && S.poolIncludes(this.animations.events?.workStatus ?? [], this.anim)) {
       const frontEl = this.front === 0 ? this.videoA : this.videoB;
-      if (frontEl) {
+      if (this.pending) this.pending.once = true;
+      else if (frontEl) {
         frontEl.loop = false;
         frontEl.onended = () => this.handleEnded();
       }
@@ -72,7 +73,6 @@ PetSprite.prototype.onWorkTick = function onWorkTick(snapshot, tick) {
       '] ' +
       name,
   );
-  this.stopMove();
   // 气泡文本：任务详情优先，否则从条目级 workStatusTexts[档位] 随机抽一句；整档缺失则只播动画。
   const textGroup = Array.isArray(this.pet.workStatusTexts) ? this.pet.workStatusTexts[idx] : undefined;
   const configuredText =
@@ -97,7 +97,14 @@ PetSprite.prototype.onWorkTick = function onWorkTick(snapshot, tick) {
   if (this.sleeping) return;
   if (stateChanged && configuredText && this.workText === configuredText)
     S.speakDesktopWorkStatus(state, configuredText);
-  if (this.chatActionHolding?.()) return;
+  // 隐藏时继续接收任务与播报，只在重新显示时加载届时所需的动作。
+  if (this.displayHidden) {
+    if (stateChanged) this.workChangedWhileHidden = true;
+    return;
+  }
+  // 同一任务连续上报进度时只更新气泡，不从第 1 帧重播，也不打断刚点播的动作。
+  if (this.chatActionHolding?.() || !stateChanged) return;
+  this.stopMove();
   // 循环语义：终态播一遍回 idle；非终态多候选档位播一遍 → ended 轮换到下一候选；
   // 非终态单候选档位无限循环。
   const rotating = !terminal && Array.isArray(slot) && slot.length > 1;
@@ -190,7 +197,9 @@ PetSprite.prototype.clearWhisper = function clearWhisper() {
 PetSprite.prototype.popWhisper = function popWhisper() {
   if (!this.whisperClickable()) return;
   this.bubble.classList.add('is-popping');
-  window.setTimeout(() => {
+  if (this.popTimer != null) window.clearTimeout(this.popTimer);
+  this.popTimer = window.setTimeout(() => {
+    this.popTimer = null;
     this.bubble.classList.remove('is-popping');
     this.clearWhisper();
   }, WHISPER_POP_MS);
@@ -230,7 +239,9 @@ PetSprite.prototype.showWhisper = function showWhisper(text, image, url, duratio
     this.playOnce(name);
   }
   if (duration === 0) return;
-  // 新台词要看得见：清掉上一条戳破残留的消失动画。
+  // 前一条气泡的消失回调不能清空后来收到的台词或聊天动作。
+  if (this.popTimer != null) window.clearTimeout(this.popTimer);
+  this.popTimer = null;
   this.bubble.classList.remove('is-popping');
   this.whisperView = S.whisperBubbleView({ ok: true, text, ts: 0 });
   this.whisperText = text;

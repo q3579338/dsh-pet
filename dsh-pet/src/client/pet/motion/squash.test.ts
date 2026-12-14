@@ -87,12 +87,12 @@ describe('createSquashDriver —— Q 弹挤压', () => {
       const driver = createSquashDriver({ facing: () => 'left' });
       driver.start(first);
       frames.tick(0);
-      const firstTransform = first.style.transform;
+      assert.ok(first.style.transform.includes('scaleY('));
 
       driver.start(second);
       frames.tick(50);
-      // 旧元素不该再被写；它停在取消前那一帧。
-      assert.equal(first.style.transform, firstTransform, '被取消的那次不再写样式');
+      assert.equal(first.style.transform, '', '切换后旧槽位不能残留挤压');
+      assert.equal(first.style.transformOrigin, '');
       assert.ok(second.style.transform.includes('scaleY('), '新的一次继续跑');
     } finally {
       frames.restore();
@@ -106,10 +106,11 @@ describe('createSquashDriver —— Q 弹挤压', () => {
       const driver = createSquashDriver({ facing: () => 'left' });
       driver.start(el);
       frames.tick(0);
-      const frozen = el.style.transform;
+      assert.ok(el.style.transform.includes('scaleY('));
       driver.stop();
       frames.tick(100);
-      assert.equal(el.style.transform, frozen);
+      assert.equal(el.style.transform, '');
+      assert.equal(el.style.transformOrigin, '');
       assert.equal(frames.queued, 0);
     } finally {
       frames.restore();

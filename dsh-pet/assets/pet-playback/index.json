@@ -1,0 +1,1347 @@
+{
+ "dalmatian-animation/东张西望.webm": {
+  "playbackSha256": "e7f4ced87a2594da6ea083f21dca2daac65ecfb14cf0e9af274fde5245f79cc4",
+  "sourceBytes": 80322,
+  "sourceSha256": "2e16724c81e35032fd4db254cee03440d33dd7e8d0288de3dfda41b62f1bc3e7"
+ },
+ "dalmatian-animation/吃饼干.webm": {
+  "playbackSha256": "abefd37295919ee768d66a297219296197a1e7356e81d309025ce2c74c2bd6ce",
+  "sourceBytes": 79806,
+  "sourceSha256": "18173de4f423d9fdf776949f6ad9b59addb740477c5376b7f6a663f68eb4829d"
+ },
+ "dalmatian-animation/呼吸眨眼.webm": {
+  "playbackSha256": "9ab1edabd0b789bb9f66b04fec290c5880e727a2fb0c6ce9d1bc81d80f59e7b8",
+  "sourceBytes": 77656,
+  "sourceSha256": "cf885c1ec41b156492cdd9026b3556fb8aebcf6f7d1542b38cae3d91133220dd"
+ },
+ "dalmatian-animation/小跑.webm": {
+  "playbackSha256": "efcca0779890a798cabdb61c4e8c20dffb465621a99c44ec360bf8f52625af0a",
+  "sourceBytes": 67333,
+  "sourceSha256": "46d61c2eadb5e747879c374e3a744cc2d7c3ab55698034e24c929935518447d9"
+ },
+ "dalmatian-animation/开心摇尾巴.webm": {
+  "playbackSha256": "12152ef5f41a3c323c27e6e054b27b9ca4fad36dd94972e933322dd6df13e5a4",
+  "sourceBytes": 75475,
+  "sourceSha256": "062e8da995be3a3ab58b94281925e6ac7963339f95e157ca29b6242e8954ae04"
+ },
+ "dalmatian-animation/挥爪打招呼.webm": {
+  "playbackSha256": "39d65454a56eb44e9e980fe5ea9a7db4092faadf1288bf3481eec0456066c801",
+  "sourceBytes": 73638,
+  "sourceSha256": "7bf067d59eb62d5afad1c7c5e9a37a6269431fa3993408add4104308b222b8bf"
+ },
+ "dalmatian-animation/歪头好奇.webm": {
+  "playbackSha256": "5ee0532533fca4c068a3aa5f73766e7414eca758873a1dda9049bd2482aad2e3",
+  "sourceBytes": 71426,
+  "sourceSha256": "c615b888d981d41e8bf64a783bc6d6db904e5e213b62f33481eb09c626622bc1"
+ },
+ "dalmatian-animation/玩皮球.webm": {
+  "playbackSha256": "c3bd930181f27a6efc15742d2772bf8913d04d5a022ff22f62f87962128b7247",
+  "sourceBytes": 79813,
+  "sourceSha256": "f7d3b5ab1b47862307964ecebbb313a53505539a8fc4c8d73e4f583b1aed443f"
+ },
+ "dalmatian-animation/睡觉-开始.webm": {
+  "playbackSha256": "609e3a7804b462fd00d5073e6fd2273e716c561b21f8374a5ad581c0c2153b96",
+  "sourceBytes": 72366,
+  "sourceSha256": "47fbd3bdd1c0e559221ce11f3e74162149345a4fe1b9a8747b9c47d6a8236ff1"
+ },
+ "dalmatian-animation/睡觉-循环.webm": {
+  "playbackSha256": "f05a4b2c294693f499e32cd751f08f389bd6755f6ed3437926a4b9a47a52e064",
+  "sourceBytes": 53855,
+  "sourceSha256": "4b127ceb49c55c85950ea1063737bf7c5c006436f02a932c7b809142c6d88876"
+ },
+ "dalmatian-animation/睡觉-起来.webm": {
+  "playbackSha256": "c97fd307b2304caa1546b6135b70c0c69b1b8c919f80e36ddb5c136f0798f953",
+  "sourceBytes": 68445,
+  "sourceSha256": "ef9cf8f94504cd9a971b15d0d5e36ceccd14fe26cd2bdaf81dfa3f26def821fb"
+ },
+ "dalmatian-animation/被抱起来.webm": {
+  "playbackSha256": "b8a43244c25bd968712edb97cb06e378b610b44232a90c671741c5cc75606179",
+  "sourceBytes": 75855,
+  "sourceSha256": "c59eea94be1404d385816c4263ee8c6c49270e4f69b2399d7d0153a85572d5b5"
+ },
+ "maixiaowen-animation/三球抛接.webm": {
+  "playbackSha256": "c9566c483456b32f1d6c79f3c5ed2de65872d12193173fb0fa366a4bcdff169d",
+  "sourceBytes": 110066,
+  "sourceSha256": "32bd891f4786da9644f53a3bb447a4fc85bf974e6bed70003c3b31f47ad6e877"
+ },
+ "maixiaowen-animation/下五子棋.webm": {
+  "playbackSha256": "09d4a35e5c6e9d6ad56922d0090883d8fef06702acca990d1cf96f459ae16bb1",
+  "sourceBytes": 105905,
+  "sourceSha256": "fa2e900e29e1bc85c8920281f22f8af736ab774812ee840ae3454d3be66adc6d"
+ },
+ "maixiaowen-animation/东张西望.webm": {
+  "playbackSha256": "fe686143db331ddc901a032a6e5ab654a9d7affd74f1c2ac7533ed2c5153de9e",
+  "sourceBytes": 95685,
+  "sourceSha256": "03ff61356e7ab50ccf82f55b3da60e6a58e003947a9f96af327fc828af786fcc"
+ },
+ "maixiaowen-animation/中秋赏月吃月饼.webm": {
+  "playbackSha256": "e5ac05bb909a530f72a9c938d85fd1e4b35edc6d203440aa3ebb7e3aba8965d7",
+  "sourceBytes": 104021,
+  "sourceSha256": "e32be6c6cc067eb97117a957e997a7397a2af4e40e4355c96f8260ffe51d987c"
+ },
+ "maixiaowen-animation/优雅女仆舞.webm": {
+  "playbackSha256": "39388657122c11adc83237dfd407286407f6935a69566fb4069cec7eb49fb167",
+  "sourceBytes": 112877,
+  "sourceSha256": "afc6ac66436e7a9828f0b0a1fae8c8e25c77b18867d2ea491555f6b8ff5a1b1b"
+ },
+ "maixiaowen-animation/余额-分文不剩.webm": {
+  "playbackSha256": "218b675bf22d44ecc0a2cc9dd2ead40c052cdf33a8b1b45d9b97b5e8bfe6994a",
+  "sourceBytes": 105716,
+  "sourceSha256": "c33c59fdf1af5a2286e5374e9664f2a21975d04c023866066d4dc6dacac33f5c"
+ },
+ "maixiaowen-animation/余额-数金皱眉.webm": {
+  "playbackSha256": "9aec888b656ebea5ddb2b7a3ac6b637c6a638272cea18bd3bb0393337884e0f7",
+  "sourceBytes": 106773,
+  "sourceSha256": "6bc43cfcad869dd4ba6dae4086d6f006662894936ef9f5ad9dc972aa37f4026a"
+ },
+ "maixiaowen-animation/余额-袋空如洗.webm": {
+  "playbackSha256": "a717b447882ba4c5ab86ad26844ed33484845a5b2d46a48b6bd1822046df25e1",
+  "sourceBytes": 104782,
+  "sourceSha256": "b3f70f64ad099c6fb671b88dbbd66b8716792fd46ebd28c8c9aa4ff44e266762"
+ },
+ "maixiaowen-animation/余额-金袋叮当.webm": {
+  "playbackSha256": "45daee1300c182e5bdf81d0b921f50a29d55dd53c9dd9729e0025afdcbc00191",
+  "sourceBytes": 105933,
+  "sourceSha256": "0a9ca8b452c558498d28ed4193c55c6beefed494e57d37d54e6cfa708af80278"
+ },
+ "maixiaowen-animation/余额-钱袋如常.webm": {
+  "playbackSha256": "42519056466453dc44b788b6068c6fe7fd22f843f32f5626d5384ced99a83700",
+  "sourceBytes": 100240,
+  "sourceSha256": "c4274bbab7412eeaecfeada38a039c6eb75cb0020875111daa94e801573ccb90"
+ },
+ "maixiaowen-animation/余额-钱袋满溢.webm": {
+  "playbackSha256": "d5068e4bd100d87856233ebc72f23bab979cc23fe66b36ecc04b278cb19bec58",
+  "sourceBytes": 103671,
+  "sourceSha256": "aae6e95cf871ebfe8856cbe736d5b9712ac2e320c47de135627c23abe44f7260"
+ },
+ "maixiaowen-animation/侧身急躁跑.webm": {
+  "playbackSha256": "2d21eb7eb7154f0b3f9f74b1d7862aaf518c08bc22e5f134e6bc040131569180",
+  "sourceBytes": 90090,
+  "sourceSha256": "9979c58d2f9f6d7e323d659f45b53c9fd7853386cf8ab2a01ca9332f59d68926"
+ },
+ "maixiaowen-animation/信号破译扫描.webm": {
+  "playbackSha256": "2e2b6ab041ecd80cfab1f3f8db0621b7add5c9fbbc772d4119193326734868d4",
+  "sourceBytes": 97574,
+  "sourceSha256": "a10b8073d88e86283301ecb18aac9ec264467f05cfe43a6f4105382589ec18ca"
+ },
+ "maixiaowen-animation/偷吃零食被抓住.webm": {
+  "playbackSha256": "17862ec0e2e2df6f087d06e2d644118336ef532daff6d648af712b3244f9adc8",
+  "sourceBytes": 94873,
+  "sourceSha256": "00a1eede0c1d601ebf2420571b5ffccc0d0bf40b96b235d44d256514c61efac5"
+ },
+ "maixiaowen-animation/写代码.webm": {
+  "playbackSha256": "f9f41ed2746c845d691d62e10dca9211d59a7b43c251e4c62c0c913efe099629",
+  "sourceBytes": 94268,
+  "sourceSha256": "8f26678949b548b6042316bd3cd768e3b8db670c43df1fbc5d029e0bd15a0dc2"
+ },
+ "maixiaowen-animation/写福字.webm": {
+  "playbackSha256": "9689e2c0f9a152837dc6f35119235f56c3e0dcdc221f45292f8f33db7e42a8f8",
+  "sourceBytes": 102112,
+  "sourceSha256": "30d8902c64c5bd863c547658701c5ccc07b2852197d25f897cc7cadbf3ef52ae"
+ },
+ "maixiaowen-animation/凭空生花.webm": {
+  "playbackSha256": "a9a7ca7bc99a0e3145cea669eb067b9ae3d8d7ff69f94bdb453565cf1cabf4b6",
+  "sourceBytes": 100148,
+  "sourceSha256": "cfdd8b8e5bc9c577500492c79da0e79a004f6c4a3e57d01bbe6910ae7268bc45"
+ },
+ "maixiaowen-animation/动物环绕.webm": {
+  "playbackSha256": "a0f3bc2dfe81c8214b11cc5d09f3b44962d3814b301b697f3be09c98d33fbe10",
+  "sourceBytes": 114231,
+  "sourceSha256": "0b6df005d3897c247676c72ea8f268f68d8525e01af49f526a9fbd1cc2652362"
+ },
+ "maixiaowen-animation/原地专心玩魔方.webm": {
+  "playbackSha256": "4ea0dccfba1b8b8628a4392101e829756b6216e765e6b07032d94880ef959199",
+  "sourceBytes": 101261,
+  "sourceSha256": "bef1dd21d6ece744395bae2edaa4348d9dc834f86dee6c093a9ce51e525253fe"
+ },
+ "maixiaowen-animation/原地小憩沉眠.webm": {
+  "playbackSha256": "ad957743eaa3cd93d2a376590a371a7901b65091cbe1e727e360280d1e64a2dc",
+  "sourceBytes": 98558,
+  "sourceSha256": "79e9ce0dd5ffa44e12108ca187917510e8d1dac88096a2ed10332f3c178721d8"
+ },
+ "maixiaowen-animation/原地左转奔跑.webm": {
+  "playbackSha256": "6e1be54934370b1df3a9f381d587860f8aef2f7494d64b351c78b376d2733b63",
+  "sourceBytes": 109765,
+  "sourceSha256": "35baeea02e6cb8101f6923cb3fc394a56cfafa334fcd31c996e32932647feecf"
+ },
+ "maixiaowen-animation/原地敲击桌面互动.webm": {
+  "playbackSha256": "dcd6f92a8dc3246254c06551bad0d21b287282718b0940df968a4c89358a5d17",
+  "sourceBytes": 102593,
+  "sourceSha256": "d2b7fe35d06ddd5fa8a2ce4b0146285badfdea24def4f1a9bbd2da2a217d0a27"
+ },
+ "maixiaowen-animation/原地漂浮踏步.webm": {
+  "playbackSha256": "c1242f09942629465c1d8de95b9215cb4ff5a45d46ccc17ff9626e34bab9ee7a",
+  "sourceBytes": 91482,
+  "sourceSha256": "b6ba8203daa85a19b195a165cd05f267b1b3dde958380931f2089d2444313f55"
+ },
+ "maixiaowen-animation/原地跳跃抓碎头顶物品.webm": {
+  "playbackSha256": "274e9edebeccb69eb0fc0c3a998c508245f0958de3cc96535efd5ee04c7032fe",
+  "sourceBytes": 100772,
+  "sourceSha256": "a1c2d99a3573494e0b80befe834c078afcb36a1198fa1d306bae752357c43b77"
+ },
+ "maixiaowen-animation/原地蹲下玩玩具汽车.webm": {
+  "playbackSha256": "5a7e4bae7e34db762387a10293de31c6e1c7bc6749d4b772e3b234d453aee610",
+  "sourceBytes": 102659,
+  "sourceSha256": "160d19fff93ed3dad5cccdc40fbdfb53118a84612558720c4d1019d14c1724e7"
+ },
+ "maixiaowen-animation/原地重力下蹲压缩.webm": {
+  "playbackSha256": "9a0a3c04b7d4623a10b0eabc6964cfe08a8ebd3049c0298fb883fc51d019ba20",
+  "sourceBytes": 93034,
+  "sourceSha256": "58b9143634ac593649e1baf6926ac399c18584fb2a93fc3835898986f6eacc84"
+ },
+ "maixiaowen-animation/变鸽子.webm": {
+  "playbackSha256": "755ee986e914c1047e131b803a2123ba2abb8ca03d1192ff969bce559718f853",
+  "sourceBytes": 103925,
+  "sourceSha256": "2c114fa30f5fe42f7972b53b3021282925c92edb51fd8cff35aa206882fc7312"
+ },
+ "maixiaowen-animation/可爱宅舞.webm": {
+  "playbackSha256": "d3cb7d61e4a779bcdb80bb219664fc36bf0d973ee5eecc9d850813770bcaf2ff",
+  "sourceBytes": 103990,
+  "sourceSha256": "15666f50ed83a652453b5c37af6cfe1950bcf1ffe6a00cad1ea1d921e84cb0b4"
+ },
+ "maixiaowen-animation/吃Token.webm": {
+  "playbackSha256": "b7aafb6168050edfec4340a01fca949d37992c80123705cc82cc811251555a4d",
+  "sourceBytes": 90160,
+  "sourceSha256": "fb4fe4678ba1c907ed95d3bfae69e194525402dd3db2367efd96fbd981756364"
+ },
+ "maixiaowen-animation/吃冰淇淋融化.webm": {
+  "playbackSha256": "d15e76b66b15dac868328f88e1490d9fd543e199792121b696550c91b1e5a6b3",
+  "sourceBytes": 95682,
+  "sourceSha256": "c2fa0daf46dcc43232a1a1275a4da56e4be4d82a45edca80a9265496baa8b013"
+ },
+ "maixiaowen-animation/吃午餐.webm": {
+  "playbackSha256": "c10e34bf38b86d59427fc4e57f76ac68df52c4a870aec451a5d6f969e04d3777",
+  "sourceBytes": 86145,
+  "sourceSha256": "5b18863d1d29b7e468b3a43df61466a1743334718ef0760c52185607566ffed4"
+ },
+ "maixiaowen-animation/吃大闸蟹.webm": {
+  "playbackSha256": "b28c65bcf0addef906041a2f814a099240acd94e0c037070a0db05fc6c9d1f46",
+  "sourceBytes": 89007,
+  "sourceSha256": "c79e878e0157ff854fa33ee5529f094603d3270e258f92ef68b9928bf2d8ac15"
+ },
+ "maixiaowen-animation/吃年糕.webm": {
+  "playbackSha256": "12d8ad89e8b9704b426e6274523e83f4fecc9bd8202991c6834079f0aa5e0335",
+  "sourceBytes": 83953,
+  "sourceSha256": "3e69ec04ededc111ac488bd429817e2f359651120748ac159b09f55b290909cd"
+ },
+ "maixiaowen-animation/吃早餐.webm": {
+  "playbackSha256": "ddfe5611386496d9c6560efa8799c719574500d260fa67cb71a0efb78c6a95b0",
+  "sourceBytes": 85264,
+  "sourceSha256": "81a4f8e190318c1ebede9485033d54ea9037c5c347bb8ec547607a79d3d3fa5f"
+ },
+ "maixiaowen-animation/吃晚餐.webm": {
+  "playbackSha256": "c20bdfc40f45a52b2cc1e6fefa6193ff935b32b3695a6207aac63595f661ab57",
+  "sourceBytes": 84946,
+  "sourceSha256": "00d540d0d73507a8635bc2798a287f14e28afa79ad69904a5066aa4cefca0b0c"
+ },
+ "maixiaowen-animation/吃汤圆.webm": {
+  "playbackSha256": "b067fd615a742742e5b787a72e3874ce76544324d35a756d4ac1de8d7d6a427b",
+  "sourceBytes": 82936,
+  "sourceSha256": "d097ba3efdbbc164e9d9b3d5b813fade431eb5a955cff47f226106e020714a5f"
+ },
+ "maixiaowen-animation/吃白饭.webm": {
+  "playbackSha256": "7cf7faa7160dbdae7d835c80517f7b2e7bcdaa6fcb847b2b40bec71521b1e8eb",
+  "sourceBytes": 83254,
+  "sourceSha256": "60fc03ec1a0302e1f3826c20d75799c0892fabb770c5eca1879fe66e7022fe50"
+ },
+ "maixiaowen-animation/吃粽子.webm": {
+  "playbackSha256": "f86d204a8e378c6d640ced824d8d5a53660010bb87751984e541b6ccbb4c44bf",
+  "sourceBytes": 82026,
+  "sourceSha256": "f10f558297778419a6ab8767316d0881f4fb050b5e3d437bb5b283041cccd243"
+ },
+ "maixiaowen-animation/吃糖葫芦.webm": {
+  "playbackSha256": "6f071503aaa54cf18841774f5a37a345c4a1ef646e00c54f825af5ff1f9c7492",
+  "sourceBytes": 84461,
+  "sourceSha256": "fa9386896a92ba9455d89cfe86ac59529118047209e68732ef9149384127195c"
+ },
+ "maixiaowen-animation/吃腊八粥.webm": {
+  "playbackSha256": "d243cdf6ae3b325b10ef5fbe90fa1431c2f7be22e6401d03375d301292167938",
+  "sourceBytes": 83162,
+  "sourceSha256": "807e88919e829b3f1823de17d598ac9ca9fee1ca086047fd2e3d4bfdf7fdc411"
+ },
+ "maixiaowen-animation/吃西瓜.webm": {
+  "playbackSha256": "83a977cfa8c7ebb8192056d645a6ed20c770dc559c0ded6eb335b1425ed9e17f",
+  "sourceBytes": 81989,
+  "sourceSha256": "c15b08b8debfc19eda07128bd325835019db032b37a93e2f3275a6151d191114"
+ },
+ "maixiaowen-animation/吃重阳糕.webm": {
+  "playbackSha256": "7bfb7d74b0fd396091f07c4a260510711d7a52cd35d7b0194751e8f22e929e73",
+  "sourceBytes": 82622,
+  "sourceSha256": "595b36cee88678ea436f092688792024857c75af25249b4aa9081288b2d30fbd"
+ },
+ "maixiaowen-animation/吃长寿面.webm": {
+  "playbackSha256": "91d9274ea71a895d807cfbdfefba640ace9916c6046e40183443d763ca88e9f2",
+  "sourceBytes": 95259,
+  "sourceSha256": "69c62b7b68f23b190e0f6c1ebdabc739e59fa77751feb9b9eea97c78ed910a5e"
+ },
+ "maixiaowen-animation/吃青团.webm": {
+  "playbackSha256": "863070224ad59145acb140f285db7208ad18c2bfc1a46b0c5ad20e5d0160b036",
+  "sourceBytes": 89562,
+  "sourceSha256": "b681d8020ac8024abb052f2aa810a3b1884b16d8da5b00e2b3398a6630250a39"
+ },
+ "maixiaowen-animation/吃饭·碗饭.webm": {
+  "playbackSha256": "67ebabbbcdc75bb46fa1805bcf2682c5bf7c164b10e8cc18ea572c8ecacb3e29",
+  "sourceBytes": 91331,
+  "sourceSha256": "09c2242db0d58a4c9c2bc064abf0a8bf726d7be53b1ebbe8dae652cda0a41730"
+ },
+ "maixiaowen-animation/吃饭团.webm": {
+  "playbackSha256": "14eab0fdde1e9343ba166b35943571cbe52c4fcbcbb465823c52608481f12418",
+  "sourceBytes": 89618,
+  "sourceSha256": "b4f606da36d2859ee496c8830902aa1ddd7d63dc2484ad57236259d93872f1f5"
+ },
+ "maixiaowen-animation/吃饺子.webm": {
+  "playbackSha256": "2804385aa3e9b38e92a152e2519d877489b30b76b4d6ac0104713a089d76a926",
+  "sourceBytes": 80818,
+  "sourceSha256": "09db04dec97048303ffdddb4fb66f97de230d510094ebff597e0887db51efbab"
+ },
+ "maixiaowen-animation/吹气球.webm": {
+  "playbackSha256": "2d0f4d0206515fc0bd764487d4970207f3afffde4f3e7bbc9509b106f70776f8",
+  "sourceBytes": 91131,
+  "sourceSha256": "39d0df2b45538329d616d52f73c383fd54840b140dcb7b4e0a1d45e2afcb9c8d"
+ },
+ "maixiaowen-animation/吹笛子.webm": {
+  "playbackSha256": "ae16b356adc2e447f13dbc0b237631638c30a49132e70efe44a543bd2df119c9",
+  "sourceBytes": 80058,
+  "sourceSha256": "8c702574994f8fb1a9149cf3a1ebe7b93f1aa601eb0206cf98ba8befbe24d38f"
+ },
+ "maixiaowen-animation/哈欠连天.webm": {
+  "playbackSha256": "2aeaa4cbbbf286fb13acbe60ba972e1533798411f5e300759cc214b01f03b8b1",
+  "sourceBytes": 98774,
+  "sourceSha256": "e5bfad9f47672d56f80c5a4b644b002c046fcd3e2a93ac92db9b87f9c6f8308b"
+ },
+ "maixiaowen-animation/堆雪人.webm": {
+  "playbackSha256": "e6865af8a0a194ccc97bec18165a52b4abb8ec4ff2cd9d636366bf5d71b519d4",
+  "sourceBytes": 115515,
+  "sourceSha256": "36fb401f1b23ffe1b57900c11d6a1f9693c13a4340067a9979d03d941f71d43d"
+ },
+ "maixiaowen-animation/大口吃零食.webm": {
+  "playbackSha256": "8b95d9bc665bdfd285559466a8e9203419359ddfb578c5296e930136f1fc55a3",
+  "sourceBytes": 98896,
+  "sourceSha256": "d0aee374cd97b4faa90171857df4ddeaf9653ddd209e5687fafd041b88afb2d3"
+ },
+ "maixiaowen-animation/女仆屈膝礼仪.webm": {
+  "playbackSha256": "ba6a07cc77beb26a3b5280232fd04d1e51ea3905298f8a21a055002ed0019690",
+  "sourceBytes": 93555,
+  "sourceSha256": "9e304cd49be32a6304f94a85eaf32e404169ac1fcbb4690558bf31e6cf28e412"
+ },
+ "maixiaowen-animation/小幅度原地360度旋转展示.webm": {
+  "playbackSha256": "acd8da21ea7a7668129ff497006b6c5154085640493f8994a848b0a0ad241941",
+  "sourceBytes": 92835,
+  "sourceSha256": "63a989bca61863be591da9f40e24dfd14e8bf1e545411e4f8fcb058a9d7f528e"
+ },
+ "maixiaowen-animation/小提琴演奏.webm": {
+  "playbackSha256": "939cdbbc171ef0a3e200092bcd335b321b6f36c4b5935f82dc9e1cf32413d245",
+  "sourceBytes": 105022,
+  "sourceSha256": "73a1bf643105920498274fff9af08f9207ab5735a55b60ebada00894fb8538d5"
+ },
+ "maixiaowen-animation/展示天圆地方.webm": {
+  "playbackSha256": "d685a03a92ce4c0473f095e39de0db6228ea3a1e936912b36052be1adeac1ce1",
+  "sourceBytes": 100649,
+  "sourceSha256": "e49282639d81c6f516d72fe3c19d3337ca743dee4f03902f345731fdc83f4be0"
+ },
+ "maixiaowen-animation/展示数据飞刀.webm": {
+  "playbackSha256": "4c85a70d734f57dafb4fd9eb0958d1e8f838f5ffdbc0fae70de32c4b5960b45a",
+  "sourceBytes": 92037,
+  "sourceSha256": "cc34a8b7b074fb1a5d670b950bf44d6f59762142f4b4c85d3dd37ad549b6c2ce"
+ },
+ "maixiaowen-animation/展示曼德尔砖.webm": {
+  "playbackSha256": "fba2ab450a80d68eabcf1ae2c439019071706830a1ae01c6f88b0ba3f4b15279",
+  "sourceBytes": 99335,
+  "sourceSha256": "0ccda7b1065366993eb5acfa7483c118ee168fcfbfb1f4f85a3c63193ee2327f"
+ },
+ "maixiaowen-animation/展示非洲之心.webm": {
+  "playbackSha256": "daaa982283f547422dd563b569a22df394d5fbc7f1ad257a1b5e8124c8c3b40a",
+  "sourceBytes": 94799,
+  "sourceSha256": "755a0fdb404c51ae86ca8fba1cec7828474be0d84b61d28a9061e3b22aff9bbf"
+ },
+ "maixiaowen-animation/工作状态-原地踱步张望.webm": {
+  "playbackSha256": "d70ff99984288af8996574447e44212c19c7208d8158c1dc208eb9e40fed9f9c",
+  "sourceBytes": 97161,
+  "sourceSha256": "1563385b4c3d568dd68c3bb81eb189e86dd10dd4dd15d497c3f0d582ff68657e"
+ },
+ "maixiaowen-animation/工作状态-垂头叹气冒汗.webm": {
+  "playbackSha256": "6a23b20279ad30f0b81c795f6966f67f23b01c94749ffb63c214d14ebd37d930",
+  "sourceBytes": 94656,
+  "sourceSha256": "a3833a9ea4b55714af948e967204258fc8813693b15aa195b8e86be9a319c977"
+ },
+ "maixiaowen-animation/工作状态-忙碌点按.webm": {
+  "playbackSha256": "4764606091ecc1da499675d3815e259c1c1cf88c7f2eae98f9febd95f9c44ff9",
+  "sourceBytes": 91163,
+  "sourceSha256": "aba2c4635ab592ae241fb17395cfa065c8c485ecd97757be83179be1f5c7ec2e"
+ },
+ "maixiaowen-animation/工作状态-思考冒泡.webm": {
+  "playbackSha256": "5b64858d1f75e59d2e299827f7f13922aa564201f19f73696f7015e01c600922",
+  "sourceBytes": 98252,
+  "sourceSha256": "940004b792cab76a6cc840653e3097ee945f21efc91ce65fb80dc2b680abdfc9"
+ },
+ "maixiaowen-animation/工作状态-清点归档.webm": {
+  "playbackSha256": "6fe60d661d70566319fa928dff8fae54793734d363bcc88d8a4484b8e4f62edc",
+  "sourceBytes": 92298,
+  "sourceSha256": "0f5fa2ef5bbe24d6dd59cd4a5cf1c9828bc0791561d93b1d6fce120f563fc0e9"
+ },
+ "maixiaowen-animation/工作状态-雀跃庆祝.webm": {
+  "playbackSha256": "99990cf3b784d2e8d971647ab16cfecb63422341e8e732bb617d6685dc43c4e4",
+  "sourceBytes": 101221,
+  "sourceSha256": "2afb80ed8acd4b77043b77478b883616aa3cd7c97c985de97c2f70b207631b4f"
+ },
+ "maixiaowen-animation/开心小跑.webm": {
+  "playbackSha256": "66b3e53f91a34ea934759095af99d7920123864ea95dc94af3d0c590cd38239d",
+  "sourceBytes": 94979,
+  "sourceSha256": "cafb2175b0932c6c59b6e4a7c4804ff34d1d04a64dee7e12139fe5f67662163d"
+ },
+ "maixiaowen-animation/待机呼吸休闲.webm": {
+  "playbackSha256": "9649115cfb2aabb9bfe01466b16b25accc176ad4a88d62be32dda385f9ad7386",
+  "sourceBytes": 85035,
+  "sourceSha256": "b016b6bab2e687ade6a54b1192bcf13b3447f86b8736afbade1a7ef1cf5a1504"
+ },
+ "maixiaowen-animation/悠闲哼歌.webm": {
+  "playbackSha256": "7afffe0e96aee00b13d4a81786f59bc03ba568f0e4653d67be9942d02b150d78",
+  "sourceBytes": 96180,
+  "sourceSha256": "819c293bfbb23f6aa65b25e2175bcc8bb2aedfd2fa87f68b8cedb2b279b4d460"
+ },
+ "maixiaowen-animation/扑克魔术.webm": {
+  "playbackSha256": "2ec4fdbef52e9b30f016e47ff8fd627a75c6b9da8f5471f43ac67bb633a6335d",
+  "sourceBytes": 102114,
+  "sourceSha256": "c42830f3745615d088fa1091463c18804faa7b779f4a9cc65729ae656d923f21"
+ },
+ "maixiaowen-animation/打瞌睡被惊醒.webm": {
+  "playbackSha256": "82d424b84a866f8eae6f4253b3636196036251d874b051452e827e2542d667f1",
+  "sourceBytes": 96553,
+  "sourceSha256": "bfefc739443539b6d1a1d98bb63d52134eea3cc8b80a42e2c6b4b449bb8fafcd"
+ },
+ "maixiaowen-animation/抽陀螺.webm": {
+  "playbackSha256": "03a4b59825924a390bdab8e2bf0b55ce5cfbb8b41d2c8927633ac6bc06f73d31",
+  "sourceBytes": 113907,
+  "sourceSha256": "e048b1b90dd60f8137c7f27b4d16a74a8e639652b04ecc31ff49f1494d5c91b2"
+ },
+ "maixiaowen-animation/拆礼物.webm": {
+  "playbackSha256": "23b47ef8f179c6d9fce642a4b0fd0eaf57517097bef9cbfd5f5c50ac67f0f2d3",
+  "sourceBytes": 101628,
+  "sourceSha256": "01e7f5f35d3c7487ef72546d36e9b553cd43454c00c721fbcf7de12c7def388c"
+ },
+ "maixiaowen-animation/插茱萸赏菊.webm": {
+  "playbackSha256": "bb929cbcbc11f659ffd0a0c70f6ec692342b1976b32711c9a0683ea7ce2ed635",
+  "sourceBytes": 121949,
+  "sourceSha256": "8c86afc570ee33bf81924e70c97c98953056df63ffd6e11dd2f71b7f8d51f7a2"
+ },
+ "maixiaowen-animation/搜保险箱出大红.webm": {
+  "playbackSha256": "6ecedb8a0baf74543745e7790724e10d9d47fda04a71901ebb08b64fe99f62f1",
+  "sourceBytes": 119658,
+  "sourceSha256": "0824a3362841a82755cd93764524a92cd7804fec191850f6e7ef139f3f59b077"
+ },
+ "maixiaowen-animation/摇扇纳凉.webm": {
+  "playbackSha256": "decaa11d8fa2f6d29cf0e25ea093b9ab3de238827f01f3a4916d95767dd9e6a4",
+  "sourceBytes": 112406,
+  "sourceSha256": "ecc30bca2f4fb2d097961f315ca82758d8bc38cdbbeeadf4992e344541852e84"
+ },
+ "maixiaowen-animation/撤离成功庆祝.webm": {
+  "playbackSha256": "091765169dce920f04a05e6df03da6417865fed100799a02c540043d272d6edb",
+  "sourceBytes": 106070,
+  "sourceSha256": "2051baf6f890e48927b8cb5850c7f0180cee66e5cb7860d9bcbde22d8f7f3069"
+ },
+ "maixiaowen-animation/撸猫.webm": {
+  "playbackSha256": "408ad2625e22fbef87a931bb0c8a4ff3472f750603a3b8e4701be535e1e59a33",
+  "sourceBytes": 117606,
+  "sourceSha256": "048e063219a82a0618df0642a12a71da2c28350bc9655f8a69502c42c2c63c8d"
+ },
+ "maixiaowen-animation/收红包.webm": {
+  "playbackSha256": "565c1c912d99c9b3dd058e4cc5bdecbf3df8b29a32f5705d7402cb2f5f7da7e8",
+  "sourceBytes": 101458,
+  "sourceSha256": "526433032c48ddcf5dda9fcea3f83d3990565c5f9e5dab6dcf30df354e3705e6"
+ },
+ "maixiaowen-animation/放出闪光巡飞器.webm": {
+  "playbackSha256": "3964dc2ac3f6fab1554f262217c3dacf4ae4f14476c905602a3ef00cca45fc0e",
+  "sourceBytes": 110750,
+  "sourceSha256": "d964b6ac0820c684ecc22a422f4f873dd3db3baa3e3da636c2b239f3738fd3f6"
+ },
+ "maixiaowen-animation/放孔明灯.webm": {
+  "playbackSha256": "59fb9d3d77d5c7bec8ec43b21d79e1a4c09cb44aabc16113507de06fa3c8ae4e",
+  "sourceBytes": 103962,
+  "sourceSha256": "422974149d04ed6e0e00d50b1df9df040ee153176d51621ac604fb5d0220d9e7"
+ },
+ "maixiaowen-animation/放河灯.webm": {
+  "playbackSha256": "2bb6cedec14fbfb2de5149534a405c9de219da646c0d179eedc153f06e57cbd1",
+  "sourceBytes": 99899,
+  "sourceSha256": "673b1b5c57aea9fb809cf1622d11261d068285062fdeea96ecaa7edaf55b4f6c"
+ },
+ "maixiaowen-animation/放烟花.webm": {
+  "playbackSha256": "fb4ad25832b82f3e71c3aa1c5ffaac5d2a0951a47d1ed4ce8d6425062f026988",
+  "sourceBytes": 108751,
+  "sourceSha256": "ed29a55a6e06c71ee6af6966e6fbad08020c88d87f232b678b9b6cd185f44fcd"
+ },
+ "maixiaowen-animation/放风筝.webm": {
+  "playbackSha256": "22c32a181361ff60ac557d779c0ac37911280b88a86a101c2f19f369e1dc03ae",
+  "sourceBytes": 108433,
+  "sourceSha256": "66d16b6a466f0c965c582f9848445b1d9db9e8f2b3f879baf5003c8e71b65f77"
+ },
+ "maixiaowen-animation/整体换装试色.webm": {
+  "playbackSha256": "47b766239a49ea1d80e516a1a3435ffbff834fbf14eb70e368fcdf4ec21ce8e1",
+  "sourceBytes": 86599,
+  "sourceSha256": "d544f1493beb5e4f91d0b7412357cc87c3e0a2d0eff7b78d11602649125937eb"
+ },
+ "maixiaowen-animation/是啊，吃什么.webm": {
+  "playbackSha256": "175cc099a6d0f79285645ac258420b8a92626150e4f5db647a24d3508aaf50b2",
+  "sourceBytes": 99757,
+  "sourceSha256": "ad20c230a7c8e1a61cb60f7276e4e05a54451b6cc0ef538b8e3e69e7255067ef"
+ },
+ "maixiaowen-animation/晨间刷牙.webm": {
+  "playbackSha256": "65de49a11048e0cfe9b688c69d0bc37f3af92bbb668b47e54a342eb6a0266047",
+  "sourceBytes": 93534,
+  "sourceSha256": "b823cffde939daa9efa16171509e55c3e713563333daf6f9a4584c94174dff1f"
+ },
+ "maixiaowen-animation/期待开饭.webm": {
+  "playbackSha256": "0948c081a49c261cd75536de64cd79ed9f911e0339ea08603a2fb0640b41acc3",
+  "sourceBytes": 98674,
+  "sourceSha256": "6707243c0b2a3c46a7c08a4a914da3f5b161e487e1b817af4aa46f53c4af9fe1"
+ },
+ "maixiaowen-animation/水墨双猫环绕.webm": {
+  "playbackSha256": "05a91d35d9558df3b70314755504e0c24e31770224651474d6a5684d6f553407",
+  "sourceBytes": 103772,
+  "sourceSha256": "bf67c53ea18f81b8fe79b5ed59b6bd685146bbd07aae3dbf77a726a587df1c16"
+ },
+ "maixiaowen-animation/涮火锅.webm": {
+  "playbackSha256": "baf086cc86294f3d3e2bddacd4085cdd52dda85578aa38c0a9e4923014ba8e75",
+  "sourceBytes": 122309,
+  "sourceSha256": "0d591df7e49054cf012cafcbbc328966e2a00dea7c5d840608514df3dc7c36f5"
+ },
+ "maixiaowen-animation/深度思考碎碎念.webm": {
+  "playbackSha256": "f5bb59a75767c0560b0a3243cd7a7601ac7dc2487f21afd118b29410c4e654bd",
+  "sourceBytes": 90766,
+  "sourceSha256": "b9b867e129da21aa45c960e634b4994818a8f959e635d5f491fcc1ec653dabdd"
+ },
+ "maixiaowen-animation/点击回应-傲娇生气.webm": {
+  "playbackSha256": "2506e3a84d6cb52cab065c267ca76fa8db587be6cdfd8ea84dd7f5a32f0ca35a",
+  "sourceBytes": 97470,
+  "sourceSha256": "a8fb22f693728c269ad6325f295868d9a727334289f3c4cb2720f55d0062858e"
+ },
+ "maixiaowen-animation/点击回应-元气挥手.webm": {
+  "playbackSha256": "34f84de2c5fdcad9c1a715aa94aaa92be24639a9e04d7053f812649d8de13a7a",
+  "sourceBytes": 87949,
+  "sourceSha256": "e3b7c86cec736475c58cc9e8e57ab77b271b13d3f6460576081dfd3cc1622eed"
+ },
+ "maixiaowen-animation/点击回应-害羞惊讶.webm": {
+  "playbackSha256": "08cd01184190c562f5cbd7b6203a1c7d17532e13b54016285a16cfdbb9f7f8b6",
+  "sourceBytes": 98478,
+  "sourceSha256": "08087b5d3acab07407a24ed2c65be2393c242296c1a0ddb667b9393e65517a7a"
+ },
+ "maixiaowen-animation/点击回应-开心跃动.webm": {
+  "playbackSha256": "80f244f96a6294f9dac8e790e58eacfa824599ff6ba5573b2ebacfb521161f5a",
+  "sourceBytes": 104816,
+  "sourceSha256": "c0535d1bf5c2364b59a0dc4a3c261970132c34b15d09fda3e236fa0f662bcc0f"
+ },
+ "maixiaowen-animation/点击回应-挠痒咯咯笑.webm": {
+  "playbackSha256": "c31223f2ccc0d76773a43b735fc3e46b678252a3c9db51f3d898718e90137705",
+  "sourceBytes": 105067,
+  "sourceSha256": "59979f1a9dc7ccb5388c82d764d40fc993da18d0fd7a53287c11f20c1cadc6c0"
+ },
+ "maixiaowen-animation/照镜子.webm": {
+  "playbackSha256": "4ea9f0f1e8981df67eb58f428d2ddecd1c770a31af9f69de7169a1a619d183d7",
+  "sourceBytes": 104913,
+  "sourceSha256": "4ef61110b8ab01b088097be19f31c69650f8d0b1d42e02cc822e1d54f1430abe"
+ },
+ "maixiaowen-animation/玩水枪.webm": {
+  "playbackSha256": "3ea7be3b34bdc4a8dedf936d7751cd27d3d703b5a5e01d226dbf118cc3ded411",
+  "sourceBytes": 111998,
+  "sourceSha256": "8d15a47d6095e58e063019298c4bacb26212b3e109346b6968e3be1a43d2a351"
+ },
+ "maixiaowen-animation/玩游戏气急败坏.webm": {
+  "playbackSha256": "d6418aa35d06c9c7c265b280cf353ea3a4630af9d3c25f430f24655e6d950f8b",
+  "sourceBytes": 101741,
+  "sourceSha256": "89f774f1f151588691ed85efc06fe8f914943d62f628135775703fd2edd1a35d"
+ },
+ "maixiaowen-animation/用鲸鱼尾巴拍打地面.webm": {
+  "playbackSha256": "4317e2c80e925e3f4e25bde89aac7352af3f0337f5f87750f22311cf6c2d5c58",
+  "sourceBytes": 103090,
+  "sourceSha256": "ea9e5815e757893d3e46759208d892dd1737c8426d12feefb0decf052bc1dcd7"
+ },
+ "maixiaowen-animation/睡觉-开始.webm": {
+  "playbackSha256": "d692d9d325c2d7842bd3bf7ebd5b0b5fc0f6cd4c527b258a623277b376e4af8e",
+  "sourceBytes": 97012,
+  "sourceSha256": "f3e48366470d63be8f936461181b024fda5c6bbaad4d777882ccf221ccad86f9"
+ },
+ "maixiaowen-animation/睡觉-循环.webm": {
+  "playbackSha256": "158de118fd47c9673aa6176dff892bd525224112578356e8dd4a90bb9ef4588c",
+  "sourceBytes": 89030,
+  "sourceSha256": "ce23f97b93b6096f1fbf2995fe3e16660789863f8b8e7711e29ff106fd4b829f"
+ },
+ "maixiaowen-animation/睡觉-起来.webm": {
+  "playbackSha256": "4300facf6d584236b29f83eb7435cecfd6b9de6a766d99ad2fd6bcd4feb57d46",
+  "sourceBytes": 99565,
+  "sourceSha256": "811e64c4f7f3d95b4ad9396bae8ab700f1f76eaa63c9735431559d189dd88c64"
+ },
+ "maixiaowen-animation/碎碎念-发呆碎碎念.webm": {
+  "playbackSha256": "ec500d916ff3cb4b4577d660f76c256894c67f768ad61109b84f9df60034aeb9",
+  "sourceBytes": 98203,
+  "sourceSha256": "a3d59151576005058c915a90419fcdc4573cfcabe863fd0b0a80f56d09d408c4"
+ },
+ "maixiaowen-animation/碎碎念-对屏碎碎念.webm": {
+  "playbackSha256": "ffbb4d77203b52a6e03ac5aefc46e75fcb94956b292b7b45a9252f36f840caae",
+  "sourceBytes": 109457,
+  "sourceSha256": "60dd1d741e5b7639d04ac6ffd4c663c740a40e29ddc6921376ee9d9010f09cc3"
+ },
+ "maixiaowen-animation/碎碎念-擦桌碎碎念.webm": {
+  "playbackSha256": "da4b572efad077894b2ccc8905f440341f6fa6c4df06ab2855cd44d294febb31",
+  "sourceBytes": 105620,
+  "sourceSha256": "ec3939d1de4497a812c4c7fed2bb12066a6e7ced6f72f464e22b2559dbd650f9"
+ },
+ "maixiaowen-animation/穿针乞巧.webm": {
+  "playbackSha256": "c3a9918e9fd3f1813b81d0680c7e260c192967b9e911d2d2014f8ab225591730",
+  "sourceBytes": 93973,
+  "sourceSha256": "639e8e692ff23dbffc942998f70a4e41a08b483b9f2d433c9be085b388aae6dd"
+ },
+ "maixiaowen-animation/舞狮头.webm": {
+  "playbackSha256": "382573d82b74d2b2968568e3c352bd4b40464ab565ef072764969301806a59a5",
+  "sourceBytes": 110665,
+  "sourceSha256": "836a93596ccf98edc88bf038d9d4e1ed68b12dd62ed64937b1a7eaa07c3611f9"
+ },
+ "maixiaowen-animation/荡秋千.webm": {
+  "playbackSha256": "b2fcf1b3fdf4728b3d9ea3db21305faf1df25c9e178421da116bfed90c5c5cc5",
+  "sourceBytes": 116112,
+  "sourceSha256": "22041f2fa01606d493ba83711be15f693d07a9b5cc186eadd11c6ec44aecea4d"
+ },
+ "maixiaowen-animation/萌化小幽灵.webm": {
+  "playbackSha256": "f8ca135563aedea45e99e300e1b0f7da2bad1f96faac205b52d27b976ba7c6c0",
+  "sourceBytes": 99195,
+  "sourceSha256": "dfacceebbb72664b6e284f9630fba8071b0007cd3b12ef44787a35134862b001"
+ },
+ "maixiaowen-animation/蓝鲸现世.webm": {
+  "playbackSha256": "e17a1f69fa9b1960bce7ebab0e627b923a42c34666114b3b4b618b4f0e2d6f7a",
+  "sourceBytes": 94672,
+  "sourceSha256": "94b0155e21a70ed5fcc489b5de3a7c8a2ce1996d7d0c50a72f0cdb3bb3213f83"
+ },
+ "maixiaowen-animation/蝴蝶蜜蜂环绕头顶开花.webm": {
+  "playbackSha256": "a31386ad5b050c95f98168261de75e2ce18862b94ab04e96cc5b1d848de2b616",
+  "sourceBytes": 91116,
+  "sourceSha256": "57cd802be4bc4cbc152f5209cbd7b5671e2eef81f3e5d4026386166e6d7a47fe"
+ },
+ "maixiaowen-animation/螃蟹走路.webm": {
+  "playbackSha256": "1ab58493f7d87d70e5c49e0ee9c604d13cca52461ea645b4c98fd0b108ed86c2",
+  "sourceBytes": 97558,
+  "sourceSha256": "916bf911d08436664b069c87db54e8b670fed49f397faec2e6873716c87b0ee7"
+ },
+ "maixiaowen-animation/被吓一跳.webm": {
+  "playbackSha256": "28e528b650f291a454fcbc5659c0092cdf34626a5a059f8f77f2cc93cfe5ce4d",
+  "sourceBytes": 92061,
+  "sourceSha256": "8f634e0e67babdd8247ab641ab182b001ca497bd90cb37796ce91282fb0cfdf9"
+ },
+ "maixiaowen-animation/被落叶淹没.webm": {
+  "playbackSha256": "08eeca901156c29dcca75b3cba823581fb7839533c892810e932d0f67f956c02",
+  "sourceBytes": 126770,
+  "sourceSha256": "8fb647e41db1cc840cddac26cf89e467807ddfdecd241150571bcee8debc700d"
+ },
+ "maixiaowen-animation/被鼠标拖拽悬空反馈.webm": {
+  "playbackSha256": "99a2397027ce79dd1d6c180698e5ae7353eae9eaee968b6c42395fe78c859025",
+  "sourceBytes": 110982,
+  "sourceSha256": "3abc086622890da54ffedd17f9faa97959d96e5c873b32bb521dba9cd482cb57"
+ },
+ "maixiaowen-animation/装点圣诞树.webm": {
+  "playbackSha256": "1708114eeec2d475b35d58058b0ec5bc70664a0314d64e71f52e46a6eaec7879",
+  "sourceBytes": 120765,
+  "sourceSha256": "c9b722a7a38c673a994b6f27f4eb540d3b2db082537c9cc1a027f13d1b77c9aa"
+ },
+ "maixiaowen-animation/讨糖南瓜灯.webm": {
+  "playbackSha256": "fd546431ccbdd89c75432ab04e6b259f1c6f365545e58fe2c7ad3bc5c5b4fd96",
+  "sourceBytes": 106367,
+  "sourceSha256": "ef82acc7f9ef78c916e6fc272a86b68d0d4254f9c576d5e244a9b92b00a23df2"
+ },
+ "maixiaowen-animation/超大伸懒腰.webm": {
+  "playbackSha256": "3088a913c6332cd9842c2310a46022f0883ba411ce2d81e470b05649fd19cecf",
+  "sourceBytes": 102341,
+  "sourceSha256": "f9acb3fd955a1b1ce76a4245c573d4c673daccc7ecdaccf0880a10a60e200565"
+ },
+ "maixiaowen-animation/踢毽子.webm": {
+  "playbackSha256": "dda1d8878dc78427b16b7f23f08b0b3d3890018f52ad3f1de2c65c9312d29ebb",
+  "sourceBytes": 101521,
+  "sourceSha256": "40b7a6fe0bf110b6ae32a6b9d7f79f648c22890eb49c97ed7bb345b67fe47957"
+ },
+ "maixiaowen-animation/轻快摇摆舞.webm": {
+  "playbackSha256": "0ba474e793507ddf12765bee934c90f9a6d5deb646a38fed22a94716aa947f92",
+  "sourceBytes": 99716,
+  "sourceSha256": "eb5402e78c36afaba5d5f36d9915b7b15c584287ae1d72247b0a22eee324d393"
+ },
+ "maixiaowen-animation/轻快记录.webm": {
+  "playbackSha256": "cf816227b1a34bfe72d4b9a252d442ed1ebd308fc57f5a750f90cd2f5169c8fe",
+  "sourceBytes": 114064,
+  "sourceSha256": "2e965d885e7e73753c53383d28a4f5db959556231d3a9c00c9ee4319a380b093"
+ },
+ "maixiaowen-animation/顽皮小猫互动.webm": {
+  "playbackSha256": "dfb1458d55deadb845f6de40f8df13e0848b1be6db7c1e221da38a8d5b6e2a3d",
+  "sourceBytes": 108945,
+  "sourceSha256": "e2bfd7d6dd7f21caa07e534f96e3c15de9a13702a642b236efe1a1e0fe57a673"
+ },
+ "maixiaowen-animation/骑木马.webm": {
+  "playbackSha256": "7c90dc13a094d85063ac1593f4d5a8c5b4b4bb378123205ffec2a7208856c3f0",
+  "sourceBytes": 106395,
+  "sourceSha256": "89ef549fa2a13efde741ffb7628aa38f30e95f3fdbb24764b004b6b3a1124345"
+ },
+ "maixiaowen-animation/鲸鱼吐泡泡特效.webm": {
+  "playbackSha256": "df31395efd5fb02bc55f02a98dee02fbd85b7bed93f6e89251899b80f4aab66c",
+  "sourceBytes": 105554,
+  "sourceSha256": "5edbe85e90b50e41bde9d24a4a3c75038a24b40128fee6b0c4a94709dc4d5a08"
+ },
+ "yellow-chick-animation/三球抛接.webm": {
+  "playbackSha256": "3d91167676d4b9a5c57e5d69bb4315fda412b4fbb0fc7171b27e695cca9e7ba9",
+  "sourceBytes": 75973,
+  "sourceSha256": "cdb8df99e33e5d057242b43b3326fd22750227a2bd3ec2752746a59436ce8c00"
+ },
+ "yellow-chick-animation/下五子棋.webm": {
+  "playbackSha256": "900737a0ea0a38f4e9a010e290a252aa55b4fd48f841e043a32968aa6f5f7139",
+  "sourceBytes": 72488,
+  "sourceSha256": "550a2852d4d6c121260fb5736f19e699a401a553ee3337a9b0eb0e7f8022d47a"
+ },
+ "yellow-chick-animation/东张西望.webm": {
+  "playbackSha256": "d53296d4aef10cd30dc973224d5faec6e294087af21bd7a7c72d15882250471f",
+  "sourceBytes": 69675,
+  "sourceSha256": "0e6e775d9e6ea4971c76c9cdcf27b05c19923cd0808626789fe6326ee1415e7a"
+ },
+ "yellow-chick-animation/中秋赏月吃月饼.webm": {
+  "playbackSha256": "4c0d9da191ff2210db19e242e14c0221c36c8c330893bfb5afdb498d38f2a2d3",
+  "sourceBytes": 74754,
+  "sourceSha256": "c5355dc58b217e6d1ef41c45a8c8fb0fc9223ab82940383efec9e7f6f54f6819"
+ },
+ "yellow-chick-animation/优雅女仆舞.webm": {
+  "playbackSha256": "2d80399c16165f43abf273319444c2548302456500d864368e3353d7c8d2a7fd",
+  "sourceBytes": 115565,
+  "sourceSha256": "8a49a5881bc4da064c8dc33ea3231b8ce6d324d2baad3b5d6d18a2ee46bb7f15"
+ },
+ "yellow-chick-animation/余额-分文不剩.webm": {
+  "playbackSha256": "a676efae90d7c484702d79322cf1357fbcac709001b75b04e421427f02f6afef",
+  "sourceBytes": 81231,
+  "sourceSha256": "de1242bf3a31fc048c8f067bd67d3049fbe794f62e6f97301fde80616fb1c3c0"
+ },
+ "yellow-chick-animation/余额-数金皱眉.webm": {
+  "playbackSha256": "dbaa50fbdec82faf0fb87468d218c39577ad9c420a1ba0349cf4ea53f5481ca0",
+  "sourceBytes": 83044,
+  "sourceSha256": "c7a0a47445d6458828d88e2069f0e31abd7c97cd3dc6b896aa7c22df36b06e1e"
+ },
+ "yellow-chick-animation/余额-袋空如洗.webm": {
+  "playbackSha256": "9312019ae0ee653aa832533dfe64a5957f9204562e05a7375beffd9d49a4bbf1",
+  "sourceBytes": 82201,
+  "sourceSha256": "9761524a446c13c1e7ca0b11647b16896a62f37dfe636e8429e93e7e1274a53f"
+ },
+ "yellow-chick-animation/余额-金袋叮当.webm": {
+  "playbackSha256": "2988922ed496e00369ef4f33577b029bbcc88645ee3c8bfbebbb58c1d8f2c6d6",
+  "sourceBytes": 84711,
+  "sourceSha256": "6e374a2ce30f08d1e6ab6ff0a832cad78aa931f9f85774270adc8db37da2db52"
+ },
+ "yellow-chick-animation/余额-钱袋如常.webm": {
+  "playbackSha256": "14f54a2cd8e070a8d9bab990f6403ba94d8513868b8a2234797eb24fb1d468e1",
+  "sourceBytes": 86060,
+  "sourceSha256": "09a68794ac06b48163d4a656695ad8df567afc623000f7c9ac2a3cdba8d86fe7"
+ },
+ "yellow-chick-animation/余额-钱袋满溢.webm": {
+  "playbackSha256": "5b2ddccb1eeb2457fc11d83a622d961d96cd79f321cc8fe587f4788ac5b5d09f",
+  "sourceBytes": 95831,
+  "sourceSha256": "85e749a244ab819545d75d20a0be9242d23c92a2889b6276221ef9d4bb6f365a"
+ },
+ "yellow-chick-animation/侧身急躁跑.webm": {
+  "playbackSha256": "f13ebea627d953820f93a03913409c0f5eaaacd88c55e5f152a0e618b0911d70",
+  "sourceBytes": 66543,
+  "sourceSha256": "31bba5acc4db885460abdc6244a797840101429bae56ebe079b5ab54ba73a482"
+ },
+ "yellow-chick-animation/偷吃零食被抓住.webm": {
+  "playbackSha256": "f89d222b9e39e1a9fed7cbc77c8f30e0eed4a44a8a7a5c7cffdcb1a2014b99d2",
+  "sourceBytes": 75626,
+  "sourceSha256": "2734060193bec4a87eee022f7751fee3fec0198d7012e17b595171d19ddad5f7"
+ },
+ "yellow-chick-animation/写代码.webm": {
+  "playbackSha256": "a49d8cc07919ea39909b2d4ede29510a63fb931950c842c87fc258d4f532bd06",
+  "sourceBytes": 73429,
+  "sourceSha256": "1a55e4259f78d338e68c9d215f97784975d24cea8ffb7d257b9c459732e256e2"
+ },
+ "yellow-chick-animation/写福字.webm": {
+  "playbackSha256": "4ae430a49d6608db7d53bc1da7dfceb43c29a5bd376dca4fd20db01df5482ed2",
+  "sourceBytes": 80238,
+  "sourceSha256": "b83f0212de940a8eb60f1060d3c6b520236f770404d1c6043a0107be63719038"
+ },
+ "yellow-chick-animation/凭空生花.webm": {
+  "playbackSha256": "04291510f77ff02f85c764b266605e1349c842c13ab912db954e91e2436aefc8",
+  "sourceBytes": 74265,
+  "sourceSha256": "fdfc96428ccd60cfcec63b18e9a2459e3cf8398e46282b81649ab7a0319e93cb"
+ },
+ "yellow-chick-animation/动物环绕.webm": {
+  "playbackSha256": "f6ece6842602c3a2af0d73a465b69b9e118c27944f9e1a2342aa6fd8348393d1",
+  "sourceBytes": 89100,
+  "sourceSha256": "b5e855b7b4558b4f599ff513ee5b734df51c7da1888e510ce6cc0acb06921779"
+ },
+ "yellow-chick-animation/原地专心玩魔方.webm": {
+  "playbackSha256": "ba9475da4631c27f859f908696a3c4660481947018597c07af6ada5e6d1f34a0",
+  "sourceBytes": 74207,
+  "sourceSha256": "69880352dd5bad0c006629129cebec38b60b56bce5e09adbd0001b804e1fae59"
+ },
+ "yellow-chick-animation/原地小憩沉眠.webm": {
+  "playbackSha256": "fe2218d98a06b890328f6038b774544372526d49f1323b378e6cb1ad63bae127",
+  "sourceBytes": 63801,
+  "sourceSha256": "5a6bb61cf263186ceed3b32f061b6ea945cc5bbb53aafed793e72e7ff8dd303d"
+ },
+ "yellow-chick-animation/原地左转奔跑.webm": {
+  "playbackSha256": "785c084203a6c35ed6efba46f3d67f5fc676434f47d79f1677d0d41a212705eb",
+  "sourceBytes": 71266,
+  "sourceSha256": "e71c0350f1c5bd9f8020170a4189ecd7415e2e8c4fa7bb025923612dc0d668a9"
+ },
+ "yellow-chick-animation/原地敲击桌面互动.webm": {
+  "playbackSha256": "a95ac5d8a55d52bc4c621653df40cf8bbbf01de25191d2ef6c8dc659c2f32908",
+  "sourceBytes": 64452,
+  "sourceSha256": "d6dbc7d17405b1f4a62f0a84e3c4f2bcc3d8e7f5275528674b76231e9554500f"
+ },
+ "yellow-chick-animation/原地漂浮踏步.webm": {
+  "playbackSha256": "25116fec08b9307b7dbee63510094a98ec9965d233f2462b79aaa0ebcc655e1c",
+  "sourceBytes": 68438,
+  "sourceSha256": "9cb80b68ccd81b50741ddd8a8a63ab70327728f29572f6ed3b20c0d86774d2ec"
+ },
+ "yellow-chick-animation/原地跳跃抓碎头顶物品.webm": {
+  "playbackSha256": "a8ad0afed313977fe2103c4062e1449f07318e6945ce418bdc15d57b3a91512f",
+  "sourceBytes": 80224,
+  "sourceSha256": "c19205bd6a42e59346edd06d65f3b4384c4079f14d9ff98e6d212778681b9206"
+ },
+ "yellow-chick-animation/原地蹲下玩玩具汽车.webm": {
+  "playbackSha256": "2d54c663e5831f60de82209d5a041447be217cd228be58a498a9b9ff979d69d2",
+  "sourceBytes": 84629,
+  "sourceSha256": "639025a22bff3495a044528b4614e757c40f90a750235370f4381c9e544f2181"
+ },
+ "yellow-chick-animation/原地重力下蹲压缩.webm": {
+  "playbackSha256": "29900dcf48169b82d72be2304ab77856dff397bb371b256109c0d431adc11db5",
+  "sourceBytes": 72429,
+  "sourceSha256": "a5fd536381d46c23581fbf40f0ed935493c0f4ab415f6c2e299835abfd077e0b"
+ },
+ "yellow-chick-animation/变鸽子.webm": {
+  "playbackSha256": "9660d8b8b96acb283936b45bc43e829d37fe503af31cbeee3d9907c9c03fa427",
+  "sourceBytes": 89324,
+  "sourceSha256": "027c98fc04399a330d8f2b84e0303bf539c2c869764c85f2d05c16831301eb4b"
+ },
+ "yellow-chick-animation/可爱宅舞.webm": {
+  "playbackSha256": "a0b19137c378949583ea9791230ff36d05ea9ae2bc18f999a6f590cf9f13d431",
+  "sourceBytes": 77228,
+  "sourceSha256": "f4a4801d61764d2b03da2a637e4f1e875b11ce74d2ddc13a5e2f8155715839cd"
+ },
+ "yellow-chick-animation/吃Token.webm": {
+  "playbackSha256": "aac1eba6d06e837c8e0ae9649c872f336e6fc8d935f2fc3732faebc4626d2f7e",
+  "sourceBytes": 69295,
+  "sourceSha256": "1f06eca47145f24f34b9e7d8b7608e61b3e3f1cabddd1991f2b79963cfd07c27"
+ },
+ "yellow-chick-animation/吃冰淇淋融化.webm": {
+  "playbackSha256": "c913352ead7378a186e4231b8b84afe461218f89305a2fbad9a226624e91f5cb",
+  "sourceBytes": 78498,
+  "sourceSha256": "b618c47f62c6ca336754910f6e158c73197472cb8bec4f775d7dcd6c7fe04c34"
+ },
+ "yellow-chick-animation/吃午餐.webm": {
+  "playbackSha256": "eecdf80411a5d4e4ffc7e08d0d53e94573526429c80bffaac10e0a8fab0c14f8",
+  "sourceBytes": 81420,
+  "sourceSha256": "55a2aa1f88efe76628a46efbf02090e056860b0dcaaf081a72bab4c3a04696b0"
+ },
+ "yellow-chick-animation/吃大闸蟹.webm": {
+  "playbackSha256": "60f629ff25d7c00a5fc117774b16c28f2618746502b6d42732a5ccfa1d9f924c",
+  "sourceBytes": 82021,
+  "sourceSha256": "d5240c9d74e4687eb649d6f2c79145b4b9cd30d6dfa21c3eec1de6098e4006b5"
+ },
+ "yellow-chick-animation/吃年糕.webm": {
+  "playbackSha256": "db750d70487825059c96f8c7e610fb410f062c73fe4703861c1e0e028f37245d",
+  "sourceBytes": 72795,
+  "sourceSha256": "9f83601d381de6c56ffab8f6fe8d4d4be4ffd940217f03c95c8c08cd304e6d83"
+ },
+ "yellow-chick-animation/吃早餐.webm": {
+  "playbackSha256": "1b222af8b1109541f6b23772bccf781a737d73ee94ce8d7be2637dcd74c9c0fb",
+  "sourceBytes": 75637,
+  "sourceSha256": "f399eaea1914b387740c5db72269a6667cad0b747fe1e33d88d4e23a5bc6cefb"
+ },
+ "yellow-chick-animation/吃晚餐.webm": {
+  "playbackSha256": "5cb1fda681a7631f81bb3628e34ec5447afe2d721a915bc3faf69404bcfc4e53",
+  "sourceBytes": 67630,
+  "sourceSha256": "93d32a254e8fc9f32f99f749a4c31fb54175e7a571c5d92fde2b71c49cfebc2f"
+ },
+ "yellow-chick-animation/吃汤圆.webm": {
+  "playbackSha256": "710b0259e244cff5515103bfa9583b60685126fb7b1120da50b6d1bf29b04d5d",
+  "sourceBytes": 67030,
+  "sourceSha256": "e1aeb26ba3ff6f9eb7ed1d83d0ba457cb00a9b412c23a383884a70f5f2dad97a"
+ },
+ "yellow-chick-animation/吃白饭.webm": {
+  "playbackSha256": "573ba8e7abe19790f74ad99d53e30511f1880b3d028471d107f3e9d462e7f069",
+  "sourceBytes": 65414,
+  "sourceSha256": "d9b07836ba452fca6996d5fb8d04ecf61021af3acaa36afb266da1d0216ec1d7"
+ },
+ "yellow-chick-animation/吃粽子.webm": {
+  "playbackSha256": "16403aeed43a522f65fe66c0982237a7060cb9d3d059d505037e9b04f7f7caf9",
+  "sourceBytes": 70625,
+  "sourceSha256": "0a23486298c4254794b4ba35ceca953307f15f3c75d6a2ff5d9b5377a575d47e"
+ },
+ "yellow-chick-animation/吃糖葫芦.webm": {
+  "playbackSha256": "828946b3620ad7c1da0b5238fafd2ffcb8f2b384265c3d0a3ab46360f78571db",
+  "sourceBytes": 71890,
+  "sourceSha256": "43b49440fcdd93606811b19ae5ce76ae6a76d003caff17a50174d523846f516b"
+ },
+ "yellow-chick-animation/吃腊八粥.webm": {
+  "playbackSha256": "702dae3dd2a8a1e7c88d27a7232433aec3e87aa6258ea94782f8d535549a0e84",
+  "sourceBytes": 74877,
+  "sourceSha256": "799833e2688f5015e2d3ca5be67ae5af2e1d09553ef3596ec85526bc936150c2"
+ },
+ "yellow-chick-animation/吃西瓜.webm": {
+  "playbackSha256": "3a8e2fdbd019d014c9535442d40ebda53b2bb3fa1ceb63c4f403c8d076c13fd8",
+  "sourceBytes": 71818,
+  "sourceSha256": "42678b669eef370b70b8aa4ea16c3bfb67852cc29ca11e99f83a917c8e99130d"
+ },
+ "yellow-chick-animation/吃重阳糕.webm": {
+  "playbackSha256": "92409c0652db5ca3d6a37e11416dc10fbeb488b74c7dd1133b9c2f1601ea74f4",
+  "sourceBytes": 74933,
+  "sourceSha256": "15fcc49465c20e22d7b0188a83e1044353c15c5084c82a0f4a284c2ec63ebc39"
+ },
+ "yellow-chick-animation/吃长寿面.webm": {
+  "playbackSha256": "639b1f4704401d5fa4a7b7333186901561c2b84fc5a61a456f73168a4fa77278",
+  "sourceBytes": 71875,
+  "sourceSha256": "e98404091fc141c9bd8041c6b93ecd4c24331762f10ec6f31b7794fdf12fba33"
+ },
+ "yellow-chick-animation/吃青团.webm": {
+  "playbackSha256": "14f4630f770924a0a2778d77d90f6577a295333ff8a308e3d9c0be90b9a9c4af",
+  "sourceBytes": 61383,
+  "sourceSha256": "ef452bca99b9c805afa9a0ef50056d7662fc202565c7a2ecb84256ad227fca73"
+ },
+ "yellow-chick-animation/吃饭·碗饭.webm": {
+  "playbackSha256": "a79d22d33f85f9b650352df009d915e60c8b0e756a948f1f3eb34a9c8f3b4037",
+  "sourceBytes": 67049,
+  "sourceSha256": "8e818e8298c7569c946c975f913f12790b0a1a73d91afff094f86c57d40da05a"
+ },
+ "yellow-chick-animation/吃饭团.webm": {
+  "playbackSha256": "18a5c32c2db02b5273131d2256b7cc9cc7b32507dcb7930719e72f7c66870f07",
+  "sourceBytes": 62134,
+  "sourceSha256": "5668a3562dc00703cbeec74f9e742951c64e66a4c3c570e1a9739e7ef8b0b444"
+ },
+ "yellow-chick-animation/吃饺子.webm": {
+  "playbackSha256": "3bf2e91f3e75288083b24791ab17506c9d7f368e90995bc0fbd07088fedfb379",
+  "sourceBytes": 64585,
+  "sourceSha256": "ce8c422cd909d9319581e91ffc9617f4a4b6b57f576f52a62faab62b53f7cb96"
+ },
+ "yellow-chick-animation/吹气球.webm": {
+  "playbackSha256": "4432a1206a6d5003971e86ccb3a8dcec4dc5616c106f4df6ed65a6e19b56f6e9",
+  "sourceBytes": 74811,
+  "sourceSha256": "e328f0392f7629396005c27053e6f8b967c9e3cf98e44c6239300a17fd461c24"
+ },
+ "yellow-chick-animation/吹笛子.webm": {
+  "playbackSha256": "aafa9529c795c465c16db0c2d3da29bbd504b2f4bc2fac87e7dc673a67d0a018",
+  "sourceBytes": 66875,
+  "sourceSha256": "25b7125c90e6ccb97f20217473ced1357837bfdc0698a5613b4de0b9dbb5bfaa"
+ },
+ "yellow-chick-animation/呼吸眨眼.webm": {
+  "playbackSha256": "45feae8856d5668f8e4c1e7b47dcf21e9d7b181b94909ec7ffed0a005248b00c",
+  "sourceBytes": 67252,
+  "sourceSha256": "9f974f796ff65cea014ee26e2637cdadc237377bf0b9214b8bf462fbf1a4cecf"
+ },
+ "yellow-chick-animation/哈欠连天.webm": {
+  "playbackSha256": "fbdb2f57c3d41702f93e0a04beb898fde99636bd4829a35203b158e92f5ca1f0",
+  "sourceBytes": 69300,
+  "sourceSha256": "e9cc6e3ad471155eac5eb3d53d6545a9701c71c399d45b78f6203704f7896a94"
+ },
+ "yellow-chick-animation/啄米.webm": {
+  "playbackSha256": "905b7267ce8d19e00b5ab1387806c419672eef23e67fc386d87c6c12a87a3e79",
+  "sourceBytes": 75406,
+  "sourceSha256": "e6814cb85e336e954799f099dd9b0828ae83a82d8f7c9a782af7325471b7aa16"
+ },
+ "yellow-chick-animation/啄键盘.webm": {
+  "playbackSha256": "9ce815f764824be5f11318957b2d5df842419738db433a50ebb19812d98bf139",
+  "sourceBytes": 72420,
+  "sourceSha256": "e868a44c2441cd378af030f2bbf7f94224c02090aa97604ce0c374a084f34a27"
+ },
+ "yellow-chick-animation/喝水.webm": {
+  "playbackSha256": "9d92ba3f1dcf835f3c1bd4fcbed6ccc35eac86f987e2e590c0f2b845b8854a0c",
+  "sourceBytes": 72860,
+  "sourceSha256": "b06fb301c33667e9cc2d51fef4384ac07e031b470e6832fdb7e95be2bf228040"
+ },
+ "yellow-chick-animation/堆雪人.webm": {
+  "playbackSha256": "5c6c6aa8bf61977c7a155418b00484e684d82301a23e8d2c727e0abf600c8e1d",
+  "sourceBytes": 88015,
+  "sourceSha256": "cbb1258f9a998d7e5595e642cf0f32c3f27d0f25a0601abf29a83694b685d294"
+ },
+ "yellow-chick-animation/大口吃零食.webm": {
+  "playbackSha256": "6c62ce5568c6c295c9caa694229d779f2ed356dfb5b5dcf1d87ca572cb8db5f0",
+  "sourceBytes": 75088,
+  "sourceSha256": "5b8e2c305a6b2c271eec5a2a576f8a49ad2899779e059cd9151878293bc718eb"
+ },
+ "yellow-chick-animation/女仆屈膝礼仪.webm": {
+  "playbackSha256": "2569488cdb57de755e27f78f058db32c9363b264b097e8d6d5146bb27bcb3c0d",
+  "sourceBytes": 64848,
+  "sourceSha256": "de1db0b4a22ec7bacc090e19a9d5c4212dec6226359c6fb030e61e9792f600e0"
+ },
+ "yellow-chick-animation/委屈垂头.webm": {
+  "playbackSha256": "f40c632466a62238e96e942676e6c1cdbb9ae25f52ed7483b12b681bc93b3fdf",
+  "sourceBytes": 69527,
+  "sourceSha256": "536fbb40f581aabf206fc42ddecb9b97309cf201fbce9220f2eca7896cc13321"
+ },
+ "yellow-chick-animation/害羞藏脸.webm": {
+  "playbackSha256": "2a650c2f11eb7d55ecb6addd0195ccca1a6764b6866f8ae4bbbe9a2faff6bf73",
+  "sourceBytes": 64828,
+  "sourceSha256": "57930663e259d73f502a511b1c48fc5be1a7802603fe37bb069287f54fb5314c"
+ },
+ "yellow-chick-animation/小幅度原地360度旋转展示.webm": {
+  "playbackSha256": "e237aab80f1de1ec34c2f894bea7ce8c24d50b30280f17981361f21e9a0e7666",
+  "sourceBytes": 64108,
+  "sourceSha256": "7a764d0afbfe66fab47f62ceab9a126d88f200e7484d88d9e7fe40948f07eaaa"
+ },
+ "yellow-chick-animation/小提琴演奏.webm": {
+  "playbackSha256": "99bc10b9ac0dd7f8369812f3384811999687714a3eb9b284e4605aba6e52a9a5",
+  "sourceBytes": 84773,
+  "sourceSha256": "ec6b20d350ba50d9c572b59f1f9a5bcdd3c07c916d1344c1e36aba5455dfc21d"
+ },
+ "yellow-chick-animation/工作状态-原地踱步张望.webm": {
+  "playbackSha256": "2b2317c79377c43cb339dab7c558b11956368bad029ef556851410a4756471b0",
+  "sourceBytes": 69394,
+  "sourceSha256": "22b7620ae5cbcef9a8db5e041ad7fad6dd745fd102bb4a6219ad2e8404d5baac"
+ },
+ "yellow-chick-animation/工作状态-垂头叹气冒汗.webm": {
+  "playbackSha256": "23f6841da92364f086e8570b5d6484b9d18cc5efbd11d69c9b02fd3e0fe5c284",
+  "sourceBytes": 69262,
+  "sourceSha256": "8006b34a3388a7f15d3db9efa189acc769a075984466ad4a173ec37f3b620a93"
+ },
+ "yellow-chick-animation/工作状态-忙碌点按.webm": {
+  "playbackSha256": "cdda2518c742e38b00b3bbb06063d28ec068d582ca9b80d693ca6b7916d95e7f",
+  "sourceBytes": 71817,
+  "sourceSha256": "70d6489a78be34265b32da0ab47e31493b19d79bfa538cda46c1666d5fc54da7"
+ },
+ "yellow-chick-animation/工作状态-思考冒泡.webm": {
+  "playbackSha256": "ca0b51333c7d6aaa627cc363ffced01827a2e6791047959f53cb532c959131cb",
+  "sourceBytes": 69815,
+  "sourceSha256": "73aa91ea996bfe90506084ab0cf4b882a85e719364d1114d1083ae2aa4d8db8d"
+ },
+ "yellow-chick-animation/工作状态-清点归档.webm": {
+  "playbackSha256": "7eb7328389222d320d433c232d9d105b012bdd28004983480cc76be0ff395047",
+  "sourceBytes": 76981,
+  "sourceSha256": "275ac30e8849930833c85fa7eefed3d8506880d11cd7d644d64b36729f6cddad"
+ },
+ "yellow-chick-animation/工作状态-雀跃庆祝.webm": {
+  "playbackSha256": "18cf87789255f9c16b1ea2ffbb70984ea9f85bbadecf3181809c307c0344abf4",
+  "sourceBytes": 74385,
+  "sourceSha256": "a45d1e9e276c98ed4e0884eafe9a3443636e07d21827c09cb8f6160bd99b9886"
+ },
+ "yellow-chick-animation/开心小跑.webm": {
+  "playbackSha256": "f0fc930f1ffd8102911a90ac9af3485790e3a75bcef2bd5ee4cc4b5d6182d4b3",
+  "sourceBytes": 68058,
+  "sourceSha256": "c4cd53826e19dda813d092aae90715a7f9a43669590f3940ba62e51a98a4b09e"
+ },
+ "yellow-chick-animation/开心庆祝.webm": {
+  "playbackSha256": "20755e2e58260dd7dc00558e94aec1f43867404a11d8bcf30a8234e301c5cc5a",
+  "sourceBytes": 80180,
+  "sourceSha256": "3d56ec85b95ca6d2944a9a25feb8ccbd3e7b9a8286e24fa96edd943ed537bff2"
+ },
+ "yellow-chick-animation/开心蹦跳.webm": {
+  "playbackSha256": "656ac7f198983a2289ed440f01554e3fc699fe08c89fecf603e40963eb65ebfb",
+  "sourceBytes": 64350,
+  "sourceSha256": "e1c68d950a4f832196a4a2906bf654139be5fe6b548d285dd980140d78abc8fd"
+ },
+ "yellow-chick-animation/待机呼吸休闲.webm": {
+  "playbackSha256": "ca925bd10fb8c70095f6957e31b27022752533fc528f60c40d3f1e4ac2a3e900",
+  "sourceBytes": 63877,
+  "sourceSha256": "689f9281815f955117ff9818bb51f52d0fdf250f3afb8688ef808ed7c6b1778e"
+ },
+ "yellow-chick-animation/悠闲哼歌.webm": {
+  "playbackSha256": "250c0857cc45bb1f9e9c79f8c62f971f801cba362d487310c03f6cc569373e99",
+  "sourceBytes": 75372,
+  "sourceSha256": "e496abb62bcdbcafdab54fb3ccc88d57d4313753991f0ab7618c974830a16cc2"
+ },
+ "yellow-chick-animation/惊讶炸毛.webm": {
+  "playbackSha256": "3a41622d0e49e4ddc183f069323182bebdffe4175364044ff78ff74249b1490d",
+  "sourceBytes": 69960,
+  "sourceSha256": "04e14b4862b1401c91af5484566f4e0827737c78d3a415bfb91127789121117d"
+ },
+ "yellow-chick-animation/扇翅膀.webm": {
+  "playbackSha256": "d690593f48e6b0ec97700fe56cd0e5173bdecafa2350c41e452ff08bbbcf2f92",
+  "sourceBytes": 58173,
+  "sourceSha256": "3df151d05ab12388d3c43dedef5c882283376406f0bdef8e3b2e9a19232380e9"
+ },
+ "yellow-chick-animation/扑克魔术.webm": {
+  "playbackSha256": "2cc0b45fb8b99bcff6a2aa861b2884b5a96973858ce537c0348ff7c9732ee69d",
+  "sourceBytes": 86738,
+  "sourceSha256": "3858c8adb7e674b65947cc7826dc74da6fc777fb9f8bb057eac7aff0ecbaf7af"
+ },
+ "yellow-chick-animation/打瞌睡被惊醒.webm": {
+  "playbackSha256": "ad90bc50c71e98f11220f59940a698ca66881089d44b15360de4ba68f05e24e5",
+  "sourceBytes": 78223,
+  "sourceSha256": "b162e69658793d14c356bd208834fa8981353153092c99839a60a865777dcd62"
+ },
+ "yellow-chick-animation/抽陀螺.webm": {
+  "playbackSha256": "e6f9c852723ab71ce4bd60e3793d9418dac39f4f568198819e78891d9792736b",
+  "sourceBytes": 93177,
+  "sourceSha256": "33a32e0c18a8f45e8f33868dd3ff84e0671bdb30d634426a65dc1b814591f93f"
+ },
+ "yellow-chick-animation/拆礼物.webm": {
+  "playbackSha256": "0137110221dbbadf9d43bff7de7cee15cfe9ef1650152f0fe7f80c8e6254c620",
+  "sourceBytes": 79885,
+  "sourceSha256": "0b7f23280572dcda3fd1cc241e23aabd1c4a0705c6da850623cd1646514408a6"
+ },
+ "yellow-chick-animation/挥翅打招呼.webm": {
+  "playbackSha256": "fd6604e44e38b5962312775ecf3bc912874583e21336643bf25048ba02a29e86",
+  "sourceBytes": 60243,
+  "sourceSha256": "a614b12dab8c02b4f6733c56ff528b02870db55bdcfeee5c973b7e9f81c57c5e"
+ },
+ "yellow-chick-animation/插茱萸赏菊.webm": {
+  "playbackSha256": "4ea0467b9503ea74b6740783870b9e579ee043d4c89af72b4cd5d23826a54e2e",
+  "sourceBytes": 91054,
+  "sourceSha256": "aee24936511bad6315a567b7af1b56df339eeca467ed6c9880b28e725439619e"
+ },
+ "yellow-chick-animation/摇扇纳凉.webm": {
+  "playbackSha256": "6dbce99cc3159bb686cb1f652aa80079371be40c42afbda0682da06b15a26cb6",
+  "sourceBytes": 81947,
+  "sourceSha256": "ef387c2d3e3f759b4d2e7d572ac5dfea780b5d3f438d82e126945c16fc631bcf"
+ },
+ "yellow-chick-animation/撸猫.webm": {
+  "playbackSha256": "584ead3c7b1f4bf41402ed052e725cdd66308751ca59b7abc6365fdd84159b79",
+  "sourceBytes": 89905,
+  "sourceSha256": "d18cb30dc6795f9f29c0db0630800e8418883227a4b2631fd4a8f2041b6b8a47"
+ },
+ "yellow-chick-animation/收红包.webm": {
+  "playbackSha256": "995279df47b90a59983f0ace6d0189e49eea2f93f99b7d0af38fe46f86e60a9f",
+  "sourceBytes": 76372,
+  "sourceSha256": "b99d7655838668f756aa851a86725b483579ac70766d90cfc528183c8b19c77a"
+ },
+ "yellow-chick-animation/放孔明灯.webm": {
+  "playbackSha256": "0bea9ee33908cd0e28edcbf28e332f5f27ca7f50b5a8ad901317b3fdfb077a3b",
+  "sourceBytes": 76603,
+  "sourceSha256": "5e7b4f0335404c994c76b38d4a5599c02d2a89d4ba10389c4ca8574856a87108"
+ },
+ "yellow-chick-animation/放河灯.webm": {
+  "playbackSha256": "b865897f5c69e9b2b5a64479774390d854c60f3160235d49bbc1fe7313d2f988",
+  "sourceBytes": 85164,
+  "sourceSha256": "e82540e4f4951440bfb5c8a14607cda80c48058a70885ffd395a52156dcfc412"
+ },
+ "yellow-chick-animation/放烟花.webm": {
+  "playbackSha256": "5432762bb59c3e73f3673bdae3ba1fc4713559b6c81cf1fafcedf8daca6dcc80",
+  "sourceBytes": 84145,
+  "sourceSha256": "89829f53118cb7684e03ca1d5df979f08b5659c0aa8da142db514837299f2e2a"
+ },
+ "yellow-chick-animation/放风筝.webm": {
+  "playbackSha256": "013cd8e5c98159979b44693225a503647f0b72a837afb5b2a762edde9e020142",
+  "sourceBytes": 94228,
+  "sourceSha256": "c1ef75dad813c3590bbd6d11d75b359159d376c53d479096ac170def003c224e"
+ },
+ "yellow-chick-animation/整体换装试色.webm": {
+  "playbackSha256": "cb2db48c1aefc5066c42a05e76640e77d57f00fa8dcee1bb690cb6b1d8942c1e",
+  "sourceBytes": 83907,
+  "sourceSha256": "6c968d9596262a981f3777cf22c3309e129e11532c8a3019b3dcaa6d1922902b"
+ },
+ "yellow-chick-animation/整理小米.webm": {
+  "playbackSha256": "a6e2e212274797d4361304663514ac29571ea6e97677696bb774c7940a0eb2c8",
+  "sourceBytes": 81961,
+  "sourceSha256": "9788ae0adb0c4942cafd8ac4b5c22ae7ed66fe5e9c12a4647ffcc0c6dc60d561"
+ },
+ "yellow-chick-animation/是啊，吃什么.webm": {
+  "playbackSha256": "26583b5500cf0dc230f4d7e498e9e8284f0d08f81ab2245e3bba109598ad2f46",
+  "sourceBytes": 78405,
+  "sourceSha256": "7a61865da7f44383824f0cc0ab62887aacc4d82d4254f7fa63959806e909e318"
+ },
+ "yellow-chick-animation/晨间刷牙.webm": {
+  "playbackSha256": "de2fe774d943a14e635e0bb593b6df44c014effdf94ac87db912cf60aee478bf",
+  "sourceBytes": 89583,
+  "sourceSha256": "223e35ffd7e830ea22fe68a2d9191a9387f77e353337e562b292258f70838ac1"
+ },
+ "yellow-chick-animation/期待开饭.webm": {
+  "playbackSha256": "a6248259947f39549d457f64b6258330293f28844101bb1fdc35cfdc0f629d72",
+  "sourceBytes": 75759,
+  "sourceSha256": "e845d1c40dbaa188fd9691d631e7f65ed5d49d254ecd3041768d166d5aae22c6"
+ },
+ "yellow-chick-animation/歪头思考.webm": {
+  "playbackSha256": "2dce0069dac2844746be720bc3d3e5e251520479090d6088d571822164085aac",
+  "sourceBytes": 73829,
+  "sourceSha256": "a6e2ed27b860942e55ae02913146ee3a0fe4604683a4081435276b69e279b405"
+ },
+ "yellow-chick-animation/涮火锅.webm": {
+  "playbackSha256": "d83c7d10332f9635e17b2e421a561b94f0b3cc141f6d90f9eb5d8c9d0695a130",
+  "sourceBytes": 90376,
+  "sourceSha256": "1a63b5d26fc7563e88fa4b259a11d31c6269a19d432dc2eaf4bd394a9d8c9b25"
+ },
+ "yellow-chick-animation/深度思考碎碎念.webm": {
+  "playbackSha256": "6c88e3e2b44d00b82621a2f245734ca95657225961363a52f82954ae426f284f",
+  "sourceBytes": 69674,
+  "sourceSha256": "cfcbaef8683a161b7c7082a7e071db37a63e062f155910ffc10d887834ad177b"
+ },
+ "yellow-chick-animation/满满小钱袋.webm": {
+  "playbackSha256": "af300196a854c6b0232e2921f76a8fe9306e12e921d8bb5b193261613682cb58",
+  "sourceBytes": 80888,
+  "sourceSha256": "093d8a6c45e4cb7b765d5c0ec1203c2fd3729f1d46ef5b31b1f43938de2e5be3"
+ },
+ "yellow-chick-animation/点击回应-傲娇生气.webm": {
+  "playbackSha256": "f6887c591c5be4c131765906c56920154c89e0ce3345157b1e029a480f4cd47d",
+  "sourceBytes": 72904,
+  "sourceSha256": "edcd05fb5885a8e7d6c6dfec21f87c4dced760f21c41bf2df0cb76f6a1ef024b"
+ },
+ "yellow-chick-animation/点击回应-元气挥手.webm": {
+  "playbackSha256": "1bec180106aae7136eb1ddb074e32b1125bdeaa78b768bf86868a8a0e9a5b108",
+  "sourceBytes": 68687,
+  "sourceSha256": "cbe06aec50fbf1bfd7ccb2f820004cd56821fa7964247d5416924458c2bbdcd5"
+ },
+ "yellow-chick-animation/点击回应-害羞惊讶.webm": {
+  "playbackSha256": "d41fff518b01b8ac763bc8d078b61211a830f2642a4edc3d0c85380f33a7b20e",
+  "sourceBytes": 72196,
+  "sourceSha256": "ce880eaf045780b3f55dc64b33197afea03e826bb1f8f5db10b3c1125e801000"
+ },
+ "yellow-chick-animation/点击回应-开心跃动.webm": {
+  "playbackSha256": "2629a08899c08512c67eb6fd77817addf06edbe11d4405043c2b4ea11915fbb9",
+  "sourceBytes": 71923,
+  "sourceSha256": "2f4e37a811b904288d14aeb5fa6ae06b521d32623b12daa304f0fba6e1771be1"
+ },
+ "yellow-chick-animation/点击回应-挠痒咯咯笑.webm": {
+  "playbackSha256": "6e5c5c50a4871b1498d70f6fbb47bf5f3c1ce936c500ac31d55cb2fccc791c53",
+  "sourceBytes": 75627,
+  "sourceSha256": "bcd81eb31eccd3e997e743bfaf98d8bf52e3e3a7af6ce362d6ffa45e8cfa1e32"
+ },
+ "yellow-chick-animation/照镜子.webm": {
+  "playbackSha256": "5f36a405f33aa2b338a363530cbf3e7f4fb1452850d54b2e6da44e7986132c06",
+  "sourceBytes": 76625,
+  "sourceSha256": "2801b577102cf094511d2941b607584b370436dc5f0051d668230f296fd340f6"
+ },
+ "yellow-chick-animation/玩水枪.webm": {
+  "playbackSha256": "3f00793b3a655287d8d20cfd197f27099100883af208a3dced20e975e3e2e781",
+  "sourceBytes": 85102,
+  "sourceSha256": "e1867538694594343ba3310083edc6f921e16f526130eb145d509ed9e05b8c07"
+ },
+ "yellow-chick-animation/玩游戏气急败坏.webm": {
+  "playbackSha256": "0b94761c762258f799fd8038575fba8e5b6ac38ca2c28a68489992fa59944b99",
+  "sourceBytes": 81629,
+  "sourceSha256": "a84c4864c82f09ab264e47a0a2f5491eb45628b66ddea993775e94e2da86b03b"
+ },
+ "yellow-chick-animation/用鲸鱼尾巴拍打地面.webm": {
+  "playbackSha256": "e84659d4166ef14d8a8b076c97a4e8f805575d84bae9179f3ea8cf3f914d5cca",
+  "sourceBytes": 78430,
+  "sourceSha256": "943e1f5b52b7fc5d7c5780a82f2d4cd88eeb4f59ca39862292ad46e78ff659eb"
+ },
+ "yellow-chick-animation/睡觉-开始.webm": {
+  "playbackSha256": "7725a32baa1808f22da77d2a7bf0c23a251e37c891e5715ba032acf823e2038d",
+  "sourceBytes": 64055,
+  "sourceSha256": "7a05473f8e742589f42bef28e7af0e8932b9aacddaf5db8d99b441527497374e"
+ },
+ "yellow-chick-animation/睡觉-循环.webm": {
+  "playbackSha256": "4ae0f6b218acb0d5e1f4fdd08edf1c2bbc7ff1dd1e0c55a4fb6f0084725ca2da",
+  "sourceBytes": 57358,
+  "sourceSha256": "3f3b7a8c7867b8152da0794115a79befba8e2afc9701e41942be1d18139bee92"
+ },
+ "yellow-chick-animation/睡觉-起来.webm": {
+  "playbackSha256": "f222e8eb68384771d654c507a86fb8d26ca99b76ac01a7a227da03cde398a997",
+  "sourceBytes": 61297,
+  "sourceSha256": "af2b3e9544936755219cc9114de33377af0f5f5281b1a1f7f6f28de72192f00b"
+ },
+ "yellow-chick-animation/破壳.webm": {
+  "playbackSha256": "5fddaeed0cd28e0917b8759eeb3f2f7ccb600859395d50d96d0ec5d62664b099",
+  "sourceBytes": 67234,
+  "sourceSha256": "b62ca82852b343cf7bec8d4158e8ca5f3c729f79983dcbf5b5fcadbedddc1c99"
+ },
+ "yellow-chick-animation/碎碎念-发呆碎碎念.webm": {
+  "playbackSha256": "c27ddf4cb4cdf0e401a9f527941339b18aa324b62c45e1aa02f78d1a35ac2140",
+  "sourceBytes": 65824,
+  "sourceSha256": "87356fe90cad01a725bd7cce0b6bb3fc85375f8780549ae8f4f784f3fef4f8ac"
+ },
+ "yellow-chick-animation/碎碎念-对屏碎碎念.webm": {
+  "playbackSha256": "2fbba36a079ef8e517eda01b49ce09138a1d2215a85396bb393c9b8909862c7a",
+  "sourceBytes": 79266,
+  "sourceSha256": "73d5e20148ada5e52f5852fa9c6eaef6236d0124d96b98c4e640864909f93ece"
+ },
+ "yellow-chick-animation/碎碎念-擦桌碎碎念.webm": {
+  "playbackSha256": "266dbc647e815c55f48724f7652020224430633d3af79883067d906fd5c033a0",
+  "sourceBytes": 92629,
+  "sourceSha256": "8851f1bd7d0f50ea408ac1473d877be8ffe23d814f875348a182d329c7121761"
+ },
+ "yellow-chick-animation/空空小钱袋.webm": {
+  "playbackSha256": "d9e0a4f01bfa8349493eb927f13d8d534f9d8ad66f381258ca18f8b21d8adbd6",
+  "sourceBytes": 81397,
+  "sourceSha256": "bcd944ffde9e46b2ec607e711085e667f7f429f25f533bf0ea810dafc94de670"
+ },
+ "yellow-chick-animation/穿针乞巧.webm": {
+  "playbackSha256": "fa6b7d950594f928af8391ab15af7d5c5d9b5984e59c8765fe1e9081d3b736df",
+  "sourceBytes": 89715,
+  "sourceSha256": "6a75c3742df5ca491043865427a7609c3f6069dfd9bb69c315cf37bf4056c339"
+ },
+ "yellow-chick-animation/耐心等待.webm": {
+  "playbackSha256": "6038424d69c7805b05127d7bfbe37e20d7191ad75c381ec53ad7d6700aa13f1a",
+  "sourceBytes": 75931,
+  "sourceSha256": "0043d7f81af8b33f6d15d54e2a14a30a24c6ed7a8cebd9968a667a4c40c45e61"
+ },
+ "yellow-chick-animation/舞狮头.webm": {
+  "playbackSha256": "5bdd5c57a98c356e08181a5012d29893b69cdf2f153a4a8fa81176f6427c47bb",
+  "sourceBytes": 100561,
+  "sourceSha256": "977d261294fa7332d6e30141bb2cb91825f45b553e80cc2b088102e377c9b6ba"
+ },
+ "yellow-chick-animation/荡秋千.webm": {
+  "playbackSha256": "8b2db754daa7df6a59fba65042ef3e50eb718ab7c956e9356f2b18d94f97cbd6",
+  "sourceBytes": 91849,
+  "sourceSha256": "675c1f74688123c84eb4b707e876c35681793dec993d1dd07217de7b31bc6fa1"
+ },
+ "yellow-chick-animation/萌化小幽灵.webm": {
+  "playbackSha256": "34e1dd63bce247784205d48f643e0d97b9217f543eca427de204d50147eb8845",
+  "sourceBytes": 78385,
+  "sourceSha256": "39a2b0a675929cf6f03983d5a7b72e138894bf008bd6bc8f6e95a3481e312ef9"
+ },
+ "yellow-chick-animation/蓝鲸现世.webm": {
+  "playbackSha256": "a930bd1c8c457b30451c161a7f328e5314d8ad994e659cc8910fa372d11af238",
+  "sourceBytes": 92000,
+  "sourceSha256": "7c19bb2c547c9a1f8e10c6ec3802833572386bd08f763eb33d0334fb0432c9a7"
+ },
+ "yellow-chick-animation/蝴蝶蜜蜂环绕头顶开花.webm": {
+  "playbackSha256": "aecf4442083cfa221f732c25987f9ecbbb8a6a3fff0d4e8023219e03cacd92d5",
+  "sourceBytes": 90531,
+  "sourceSha256": "2dd55192bab25270c171620bcc94f5e612d1b26669abec52cd24ecf12c3c30cb"
+ },
+ "yellow-chick-animation/螃蟹走路.webm": {
+  "playbackSha256": "ef61cbacf1cf18d3d51277a88c68d219f86fa980a1a76fe384bf620af03e602c",
+  "sourceBytes": 66065,
+  "sourceSha256": "5873341e3555b1de64da740d76fa4cb7e08cd41df1433cb35d57bd0260485d00"
+ },
+ "yellow-chick-animation/被吓一跳.webm": {
+  "playbackSha256": "1dbbabd8314128386beaebd32c9235ccbbe201ec1d7a379b170a08511cb48c2a",
+  "sourceBytes": 73294,
+  "sourceSha256": "3cf26325249707b01a0556d46d984dd3e02701ebf8840532541a1eb09608df70"
+ },
+ "yellow-chick-animation/被拎起来.webm": {
+  "playbackSha256": "4c097f2046e56df71985a421328c0131621136c1cde7a843de3816696a58d912",
+  "sourceBytes": 69068,
+  "sourceSha256": "6c405eb172f39d04cb4d7dcc413b9be5c375ac85c5a693e2729f81a12d1a8f3b"
+ },
+ "yellow-chick-animation/被落叶淹没.webm": {
+  "playbackSha256": "75536004c049434391b1c3dd33ace51f3199417b00b7796378e04362fac94410",
+  "sourceBytes": 102208,
+  "sourceSha256": "89a10495cb8858dd670baf005ea0ae2441a46ebc0699f4a634a3b6beba592314"
+ },
+ "yellow-chick-animation/被鼠标拖拽悬空反馈.webm": {
+  "playbackSha256": "832387aa2e0255f495fd9aa6ea639c477be4d7961423c38c5bc90d302a11db10",
+  "sourceBytes": 67700,
+  "sourceSha256": "b5356cb7bb8d42d1733005ce5f8ae02f525ab6375489ebf7d62d3ec79b1eae81"
+ },
+ "yellow-chick-animation/装点圣诞树.webm": {
+  "playbackSha256": "e12d5b4a7815e9867cca7b5ab105521809af01ba2a5fa7a27650edddcc1b7553",
+  "sourceBytes": 94960,
+  "sourceSha256": "3e15b076d7c0585872e44886cbb4eec13a875cd07ddd379a31ba6f521e24e63a"
+ },
+ "yellow-chick-animation/讨糖南瓜灯.webm": {
+  "playbackSha256": "b0a5c762ab538bbcc1ed2075d2d04bf97b6720b81918fdf7a2bc477534973c40",
+  "sourceBytes": 85220,
+  "sourceSha256": "f7a30a9b3b7510ed665e882ef5234f2b727c495799bfc3f91305423f79ad7b77"
+ },
+ "yellow-chick-animation/超大伸懒腰.webm": {
+  "playbackSha256": "1c2465f99a81abd7024f7103dc1f192a5d026f3f1e548717a02b37dc1771dde5",
+  "sourceBytes": 72428,
+  "sourceSha256": "b265b56f5a9c6349df49c25e40e1ad04bf5b156c0d114f2f4fa40805450342b9"
+ },
+ "yellow-chick-animation/踢毽子.webm": {
+  "playbackSha256": "0e173604fb3d29632352476a2876b671a8440264ab81e566e2f980bcb4c0b847",
+  "sourceBytes": 76131,
+  "sourceSha256": "f17ca84712be2c92303df6c09b4441eccced77f5b571a9673bd60740f7b4c431"
+ },
+ "yellow-chick-animation/蹒跚走路.webm": {
+  "playbackSha256": "2a2768ff4c4ee20529e429e83f4584945347ee49b1f10af2be8d06070070599e",
+  "sourceBytes": 68235,
+  "sourceSha256": "c5451b4593f12e773fbdf1945187980c941e152699d4eacdf603278337a19b81"
+ },
+ "yellow-chick-animation/轻快摇摆舞.webm": {
+  "playbackSha256": "af1f0b49244f43e901664c914c130e9b2356ac3505ad2b9b16bd1f78e67c04ab",
+  "sourceBytes": 67416,
+  "sourceSha256": "3f442dd8ef4e93b06f0729fd5fb0d31058825df86e2d430ce9c69c030c498f0e"
+ },
+ "yellow-chick-animation/轻快记录.webm": {
+  "playbackSha256": "87b9634c62e51e8993f808c83676c17b2ecbae3ffdccf74a6ffcf0ef4b3752b0",
+  "sourceBytes": 83895,
+  "sourceSha256": "7b49ea8b100cc8bebabdbcc17f05045f21c8e943c7beeaa5ef691c5d90595566"
+ },
+ "yellow-chick-animation/骑木马.webm": {
+  "playbackSha256": "efdbeebddc433e489047c3f3e4ae6cbb884191ef6123a6b52b04bfaa3e3a0bc2",
+  "sourceBytes": 83503,
+  "sourceSha256": "0fe20fee22821ee0fb3fc55b652d2805cdcca18b5beb7c0ce07d58bb649a7672"
+ },
+ "yellow-chick-animation/鲸鱼吐泡泡特效.webm": {
+  "playbackSha256": "0e109cd67121ce2237a4dae442a14d333cf7bd323274617012a3a1ec752e484e",
+  "sourceBytes": 82890,
+  "sourceSha256": "7f93e430c3ce44471e4d10b86a7d302a7381c6744def500e77612fb5095664f8"
+ }
+}

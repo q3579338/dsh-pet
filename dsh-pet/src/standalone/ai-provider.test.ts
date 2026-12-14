@@ -97,6 +97,23 @@ test('official OpenAI SDK extracts fragmented text once, maps text history and p
   }
 });
 
+test('Codex 自定义语音选择 GPT-6.3 Astra，文字配置和原声配置各自保留原模型', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'pet-ai-'));
+  const ai = createStandaloneAi(home, silent);
+  try {
+    await ai.saveSettings({ protocol: 'codex', model: 'gpt-6.1-sol' });
+    assert.equal(ai.getSettings().model, 'gpt-6.1-sol');
+    assert.equal(ai.currentSelection().model, 'gpt-6.1-sol');
+    assert.equal(ai.codexVoiceModel?.(), 'gpt-6.1-sol');
+    assert.deepEqual(ai.voiceSelection?.(), { protocol: 'codex', model: 'gpt-6.3-astra' });
+    const wrongModel = ai.voiceStream!('gpt-6.1-sol', { system: '', messages: [] }, new AbortController().signal);
+    await assert.rejects(wrongModel[Symbol.asyncIterator]().next(), /语音模型设置已变化/);
+  } finally {
+    ai.dispose();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 async function fixture(
   run: (ai: ReturnType<typeof createStandaloneAi>, home: string) => Promise<void>,
   fetcher: typeof fetch,

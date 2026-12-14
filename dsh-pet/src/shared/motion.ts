@@ -158,3 +158,20 @@ export const fitWindowInArea = (o: {
   const y = clampAxis(bodyY - o.insetY, area.y, rectBottom(area) - o.height);
   return { x, y, offsetX: bodyX - x, offsetY: bodyY - y };
 };
+
+/** 走位按影片时间推进。起步与收步短暂加减速，中途匀速，低帧率下也能准确落地。 */
+export function walkProgress(time: number, duration: number, lead: number, tail: number): number {
+  if (!(duration > 0) || time >= duration) return 1;
+  // 自制角色偶有比起步、收步时间之和更短的素材，为行走保留至少一帧的时间。
+  const hold = Math.max(0, lead) + Math.max(0, tail);
+  const ratio = hold > 0 ? Math.min(1, Math.max(0, duration - 0.1) / hold) : 1;
+  const start = Math.max(0, lead) * ratio;
+  const end = duration - Math.max(0, tail) * ratio;
+  if (time <= start) return 0;
+  if (time >= end) return 1;
+  const t = (time - start) / (end - start);
+  const ramp = Math.min(0.12, 0.18 / (end - start));
+  if (t < ramp) return (t * t) / (2 * ramp * (1 - ramp));
+  if (t > 1 - ramp) return 1 - (1 - t) ** 2 / (2 * ramp * (1 - ramp));
+  return (t - ramp / 2) / (1 - ramp);
+}

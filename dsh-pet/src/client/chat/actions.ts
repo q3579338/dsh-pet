@@ -10,13 +10,11 @@ import {
   clearHistory,
   clearOrphans as clearOrphansApi,
   deleteRounds,
-  fetchChatConfig,
   fetchOrphans,
   sendMessage,
   type DeleteResult,
 } from './api.ts';
 import type { ConfirmKind, PanelData } from './types.ts';
-import { chooseChatPetId } from './pet-target.ts';
 
 /** 动作需要的最小端口。 */
 export interface ActionPorts {
@@ -111,11 +109,35 @@ export function createSendActions(ports: ActionPorts): {
   };
 }
 
+/** 初始加载、手动刷新与清理共用一个读取状态。迟到的旧请求不能恢复已经清掉的提示。 */
+export function createOrphanReads(patch: ActionPorts['patch']): { refresh(): void; cancel(): void } {
+  let pending: AbortController | undefined;
+  function cancel(): void {
+    pending?.abort();
+    pending = undefined;
+  }
+  return {
+    cancel,
+    refresh() {
+      cancel();
+      const request = new AbortController();
+      pending = request;
+      void fetchOrphans(request.signal)
+        .then((orphans) => {
+          if (pending === request) patch({ orphans });
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (pending === request) pending = undefined;
+        });
+    },
+  };
+}
+
 /** 外壳动作需要的额外句柄。 */
 export interface ShellDeps {
+  readonly orphanReads: ReturnType<typeof createOrphanReads>;
   readonly ports: ActionPorts;
-  /** 独立窗口按桌面可见角色回落，DSH 页面按网页可见角色回落。 */
-  readonly desktop?: boolean;
   /** 记忆删除动作（确认后要分发到它们）。 */
   readonly history: { deleteSelected: () => void; clearAll: () => void };
   /** 消息列表容器：展开更早的轮时要按高度差补偿滚动。 */
@@ -124,13 +146,12 @@ export interface ShellDeps {
   readonly pageRounds: number;
 }
 
-/** 外壳动作：孤儿清理、确认条分发、刷新与「加载更早」。 */
+/** 外壳动作：孤儿清理、确认条分发和「加载更早」。 */
 export function createShellActions(deps: ShellDeps): {
   clearOrphans: () => void;
   ask: (kind: ConfirmKind) => void;
   cancelAsk: () => void;
   confirmAsk: () => void;
-  refresh: () => void;
   showOlder: () => void;
 } {
   const { ports, history, listRef, pageRounds } = deps;
@@ -144,6 +165,7 @@ export function createShellActions(deps: ShellDeps): {
           ports.fail(result.message);
           return;
         }
+        deps.orphanReads.cancel();
         ports.patch({ orphans: [], error: '' });
       } catch (error) {
         ports.fail(error);
@@ -171,37 +193,11 @@ export function createShellActions(deps: ShellDeps): {
     });
   };
 
-  /** 重读配置、孤儿提示与当前宠物的历史：改完对话配置不必刷新整个页面。
-   *  当前宠物可能已被删（配置是重新拉的）→ 回落到第一只，否则面板会停在一只不存在的宠物上。 */
-  const refresh = (): void => {
-    void (async () => {
-      try {
-        const [config, orphans] = await Promise.all([fetchChatConfig(), fetchOrphans().catch(() => [])]);
-        const { petId } = ports.read();
-        const nextPetId = chooseChatPetId(config.pets, petId, deps.desktop === true);
-        ports.patch({
-          pets: config.pets,
-          roundsByEntry: config.roundsByEntry,
-          personas: config.personaByPet,
-          orphans,
-          petId: nextPetId,
-          // 刷新是「以磁盘为准重读」：头像也换一版，否则刚上传的图还挂在浏览器缓存里。
-          avatarVersion: Date.now(),
-          error: '',
-        });
-        await ports.reload(nextPetId);
-      } catch (error) {
-        ports.fail(error);
-      }
-    })();
-  };
-
   return {
     clearOrphans,
     ask: (kind: ConfirmKind) => ports.patch({ pending: kind }),
     cancelAsk: () => ports.patch({ pending: null }),
     confirmAsk,
-    refresh,
     showOlder,
   };
 }

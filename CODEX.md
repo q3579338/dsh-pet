@@ -1,10 +1,56 @@
-# 大肥鱼 · Codex 适配版
+# 大肥鱼换装版 · Windows 0.4.9-codex.49
+
+[绿色版](https://github.com/q3579338/dsh-pet/releases/download/bigfish-0.4.9-codex.49/BigFish-0.4.9-codex.49-win-x64.zip) · [可选离线角色包](https://github.com/q3579338/dsh-pet/releases/download/bigfish-0.4.9-codex.49/BigFish-0.4.9-codex.49-optional-pets.zip) · [发行页](https://github.com/q3579338/dsh-pet/releases/tag/bigfish-0.4.9-codex.49) · [许可与源码](https://github.com/q3579338/dsh-pet/blob/bigfish-0.4.9-codex.49/DISTRIBUTION.md)
+
+## 首次使用和升级
+
+1. 用 Windows x64 完整解压绿色版。保留 `resources`、`locales` 等目录。若已经运行旧版，先从托盘退出。运行 `Codex-BigFish.exe` 显示宠物，或用 `Codex-BigFish.exe --chat` 同时打开聊天窗口。此包未签名，请从发行页取得包及 SHA256SUMS.txt，可用 PowerShell 的 `Get-FileHash` 核对。
+2. 双击桌宠，进入「宠物 → 大肥鱼换衣间」。点选衣服即可自动保存。拖动预览进度条可查看同一姿势在不同衣服下的效果。原版女仆装、午夜小黑裙、焦糖咖啡馆、月鲸睡衣各有 114 段动作。换装只作用于大肥鱼。
+3. 默认单宠。可在「宠物」切换大肥鱼、麦晓雯、小黄鸡、斑点狗，也可以改为多宠。另有 17 个扩展角色可在「更多角色」中按需下载。
+4. 需要离线安装扩展时，把离线包里的 `pet-packs-v1` 文件夹放在 `Codex-BigFish.exe` 同一层。保留里面的 ZIP 原名和压缩状态。点击「下载并启用」时优先使用选中角色的本地文件，再按清单核对长度、SHA-256 与成员。缺少该文件才走在线下载。校验失败请重新解压或移走损坏的包。已安装的同名宠物资料保留。
+5. 从托盘退出后可直接更换程序目录。默认数据位于 `%USERPROFILE%\.codex-bigfish` 和 `%APPDATA%\codex-bigfish`。备份和迁移时请保护本机数据，不要将账号文件、截图、记忆或个人配置上传到公开仓库。
+
+## 连接、隐私与用量
+
+- 基本桌面动作不要求安装 DeepSeek。对话请在「配置」选择本机 Codex、国内版 WorkBuddy、ChatGPT 账号或其它可用连接。需自行登录，服务是否可用、支持的模型及用量由相应账号决定。请确认已选来源再发送内容。
+- 文字、图片和语音识别会按所选功能交给相应服务。星铃、糖芽和团子是在线合成预设，朗读时会把文本发送到语音服务。无需语音时可关闭朗读。长期记忆可在「记忆」页查看和管理。
+- Codex 的自定义语音（测试功能）使用 GPT‑6.3 Astra，默认 Fast，可在通话前切回标准档。Fast 通常消耗约 2 倍账号用量，见[官方用量表](https://learn.chatgpt.com/docs/pricing?codex-pricing-speed=fast)。速度选择不修改 Codex 全局配置。WorkBuddy 与 Codex 额度分别查询。不同连接的语音、识别和附图能力不同。
+
+## 从源码构建
+
+推荐使用 Node.js 24.15 以上的 24.x 和 npm 11。在全新解压的源码根目录运行以下 PowerShell 命令。构建无需登录模型服务。
+
+```powershell
+cd dsh-pet
+npm ci --legacy-peer-deps --ignore-scripts
+npm run build
+npm run typecheck
+npm run lint
+npm run check:openapi
+node --experimental-strip-types --import ./scripts/test-register.mjs --test --test-concurrency=3 "src/**/*.test.ts"
+```
+
+Windows 打包时使用以下命令。已有 Electron 43.3.0 解压目录的用户可直接设置环境变量 `DSH_PET_ELECTRON_DIST` 指向它，跳过下载。
+
+```powershell
+npm run ensure:electron
+npm run dist
+```
+
+产物在 `dist-app/win-unpacked/`。需整体保留该目录。发布基于独立应用构建，无需执行 npm 发布或安装上游 DSH 宿主。大体积媒体已随本版源码提供，无需运行 Python 再生成。自定义服装的生成工具在 `scripts/render-wardrobe-actions.py`，依赖 NumPy、OpenCV 及支持 libvpx 的 FFmpeg。重制其他角色包需自行准备角色工程。Windows 桌宠的包体与 npm 插件采用不同的发布流程。
+
+## 适配记录
+
+下面按历史版本保留实现细节，旧版默认模型、入口、连接方式与当前版本有差异，以本页上方指南为准。
+
+<details>
+<summary>查看上游基线与历次适配记录</summary>
 
 基于 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 的独立应用分支，基线版本为 `0.4.9`（`95aea3fba77259697d9ccd2121bfeb91d9ae4541`）。保留原版角色、114 段 WebM 动画、表情包、角色提示词、聊天记忆，以及原有点击、拖拽、抛掷、睡觉、漫游、多开与右键设置逻辑。新增连接层支持本机 Codex 和国内版 WorkBuddy 的内置模型，不需要安装 DeepSeek Harness。
 
 这是社区项目的 Codex 适配分支；原项目中的大肥鱼本身也是社区二创形象，并非 DeepSeek 或 OpenAI 官方桌宠。
 
-## Windows 使用
+### Windows 历史变更
 
 `.32` 修复多宠物中“另一只已有文字、音频也合成成功，却没有播放”的桌面静音问题：桌宠窗口被遮挡时仍按`voiceTo=desktop`朗读，合成期间的遮挡变化也不会取消这一句。网页标签页继续按网页可见性判断。每只宠物只播放自己的回复，沿用原来的音色与音量设置。
 
@@ -112,26 +158,12 @@ WorkBuddy 连接实际调用本机安装的国内版运行组件：其辅助进�
 - `.11` 的星铃等实际对应 `bigfish-cute/starbell-v1`、`sugarbud-v1`、`dango-v1`、`moon-soft-v1`，沿用既有基声、音高和语速参数。它们属于已有原创调音预设，当前通过真实合成音频接入连续聊天，声音质量以实际试听为准。Codex 连接保持到用户结束或超时释放，使用其实际额度规则；结束时同时释放采集、远端播放器、自定义播放器与合成队列。
 - 陪伴聊天使用只读临时会话，关闭文件、浏览器、Apps、MCP 与插件等工具能力；仍拒绝任何额外工具授权。聊天完成不会写成工程任务完成状态，避免工作气泡盖住回复；真实工程任务的状态跟随继续保留。
 
-## 从源码构建
 
-需要 Node.js ≥ 22.12、Git，以及现有 Codex 登录。仓库的 npm 包目录是 `dsh-pet/`。
-
-```powershell
-cd dsh-pet
-npm install --legacy-peer-deps --ignore-scripts
-npm run typecheck:codex
-npm run lint
-npm test
-npm run build
-```
-
-`--legacy-peer-deps` 用于不安装上游的 DSH 宿主 peer 包；独立模式沿用原仓库的三个本地兼容模块。类型检查和测试也使用同一套替身。不要为此安装 DeepSeek。
-
-需要 Windows 桌面打包时，先运行 `npm run ensure:electron` 下载上游固定版本的 Electron，再运行 `npm run dist`。Electron 是桌面运行时，不是 DeepSeek。可设置 `DSH_PET_ELECTRON_DIST` 指向已有解压目录；输出在 `dsh-pet/dist-app/win-unpacked/`。源代码调试可用 `npm run start:app`，无窗口体检可用 `node lib/standalone.js --check`。
-
-本次验证记录见 [CODEX-VALIDATION.md](CODEX-VALIDATION.md)。后台测试使用独立数据目录与静音无头浏览器；不会为了验证抢占当前桌面。未验证的原生窗口行为会在记录中明确列出。
+</details>
 
 ## 来源与许可
+
+桌面预装大肥鱼、麦晓雯、小黄鸡和斑点狗，默认显示一只。「宠物 → 更多角色」可按需下载扩展角色。装好后从本地加载，已安装的角色继续使用原配置和记忆。默认资源来源为 GitHub Releases。设置环境变量 `DSH_PET_PACK_BASE_URL` 为包含同名 ZIP 文件的 HTTPS 目录，可优先使用自有服务器并回退 GitHub。
 
 原作者：[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)。代码沿用 [MIT License](LICENSE)，保留原作者声明。
 

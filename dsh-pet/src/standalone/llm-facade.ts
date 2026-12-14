@@ -6,6 +6,7 @@
  * @module dsh-pet/src/standalone/llm-facade
  */
 
+import type { CodexVoiceSpeed } from '../shared/voice-conversation.ts';
 import type { CodexEventSink } from './codex/events.ts';
 import type { StandaloneBalanceAuth } from '../host/plugin/setup.ts';
 import type { AiRequest } from './ai-transport.ts';
@@ -20,7 +21,7 @@ export interface StandaloneModelService {
   codexVoiceModel?(): string;
   voiceSelection?(): { protocol: string; model: string };
   voiceStream?(model: string, request: AiRequest, signal: AbortSignal): AsyncIterable<WorkBuddyEvent>;
-  prepareVoice?(active: boolean): Promise<void>;
+  prepareVoice?(active: boolean, prompt?: string, onAccountChange?: () => void, speed?: CodexVoiceSpeed): Promise<void>;
   listProviders(): unknown[];
   listModels(provider: string): Promise<unknown[]>;
   resolveModelInfo(provider?: string, model?: string, signal?: AbortSignal): Promise<unknown>;

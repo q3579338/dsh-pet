@@ -255,6 +255,13 @@ const tray = createTray({
  * 双进程模式不注册：那边重启进程本身就是重建，注册了反而多一条没人走的路径。
  */
 if (process.env.DSH_PET_IN_PROCESS === '1') {
+  // A wardrobe-only save leaves window placement, game visibility and the other pets intact.
+  globalThis.__dshPetUpdateOutfits = (changes) => {
+    const targets = changes.map((change) => ({ change, win: petWindows.state.windows.get(change.id) }));
+    if (targets.some(({ win }) => !win || win.isDestroyed() || win.webContents.isLoadingMainFrame())) return false;
+    for (const { win, change } of targets) win.webContents.send('pet:outfit', change);
+    return true;
+  };
   globalThis.__dshPetRebuildUi = async () => {
     petWindows.closeAll();
     petWindows.create();
@@ -330,6 +337,7 @@ app.whenReady().then(() => {
 // 退出时销毁托盘图标：不销毁会在 Windows 通知区留下「幽灵图标」（鼠标划过才消失）。
 // 宿主改 display 时是 SIGTERM/SIGKILL 硬杀，Windows 上拦不到，所以这条只覆盖优雅退出。
 app.on('before-quit', () => {
+  petWindows.stopGameMode();
   petWindows.stopTaskbarWatchdog();
   if (!tray.exists()) return;
   try {

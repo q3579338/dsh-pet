@@ -42,6 +42,43 @@ after(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('内置换装缺失时保留身上的衣服，自定义动作可使用自己的素材', async () => {
+  const wardrobe = join(dir, 'wardrobe', 'actions', 'moon');
+  const original = join(dir, 'original');
+  mkdirSync(wardrobe, { recursive: true });
+  mkdirSync(original);
+  const dressedFile = join(wardrobe, 'eat.webm');
+  const originalFile = join(original, 'idle.webm');
+  writeFileSync(dressedFile, 'dressed');
+  writeFileSync(originalFile, 'default');
+  const probes: string[] = [];
+  const fixture = {
+    ...deps(),
+    configPaths: { defaultFile: join(dir, 'config.jsonc'), userFile: join(dir, 'main-config.jsonc'), petDir: dir },
+    userRootFor: (ext: string) => {
+      probes.push(ext);
+      return original;
+    },
+    assetRootFor: () => original,
+  };
+  const read = (file: string) =>
+    handleAssetsRoutes(fixture, {
+      method: 'GET',
+      rest: 'thumb/main/' + file,
+      url: new URL('http://localhost/thumb/main/' + file + '?outfit=moon'),
+    });
+  assert.deepEqual(await read('eat.mov'), { kind: 'file', file: dressedFile, contentType: 'video/webm' });
+  assert.deepEqual(probes, []);
+  assert.deepEqual(await read('idle.mov'), { kind: 'text', status: 404, body: 'dsh-pet: outfit animation missing' });
+  assert.deepEqual(probes, []);
+  const userAnimations = join(dir, 'user-anim');
+  mkdirSync(userAnimations);
+  const custom = join(userAnimations, 'custom.webm');
+  writeFileSync(custom, 'custom design');
+  fixture.userRootFor = () => userAnimations;
+  assert.deepEqual(await read('custom.webm'), { kind: 'file', file: custom, contentType: 'video/webm' });
+});
+
 describe('handleAssetsRoutes —— /logo?root=', () => {
   test('带 root 且该宠物有头像 → 回该文件', async () => {
     savePetAvatar(dir, 'cat', PNG);

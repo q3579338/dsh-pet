@@ -22,7 +22,7 @@ function setGlobal(key, value) {
 
 function globalFlagsCard() {
   const g = state.globals;
-  return card('全局开关', '对所有宠物生效；保存后立即写盘。', [
+  return card('全局开关', '对所有宠物生效。', [
     toggleRow('g-notify', '系统通知', '对话完成、生成失败、权限申请等事件弹出系统通知。', g.notificationsEnabled, (value) => setGlobal('notificationsEnabled', value)),
     toggleRow('g-notify-focused', '前台聚焦时也提醒', '开着本页、窗口在前台时照样弹通知、照样播报工作状态语音。默认关闭。', g.notifyWhenFocused, (value) => setGlobal('notifyWhenFocused', value)),
     toggleRow('g-click', '点击音效', '点击宠物时播放内置音效。', g.clickSoundEnabled, (value) => setGlobal('clickSoundEnabled', value)),
@@ -64,7 +64,7 @@ function environmentCard() {
         input.value = facts.city;
         setGlobal('environmentCity', facts.city);
         markDirty(true);
-        show('已填入：' + facts.city + '（点保存生效）');
+        show('已填入：' + facts.city + '，即将自动保存。');
       })
       .catch((error) => show('检测失败：' + (error && error.message ? error.message : String(error))))
       .finally(() => {
@@ -78,15 +78,16 @@ function environmentCard() {
   ]);
 }
 
+let voicePicker;
+function voiceMenuOptions() {
+  const voices = state.voiceOptions?.length ? state.voiceOptions : VOICES;
+  return voices.map(voice => ({ value: voice.id, label: voice.name + (voice.tag ? ' · ' + voice.tag : ''), group: voice.provider }));
+}
 function voiceCard() {
   const g = state.globals;
-  // 运行时目录优先：宿主注册了 Edge / DeepSeek 就都列出来；拉不到回落构建期的内置清单
-  const voices = state.voiceOptions && state.voiceOptions.length > 0
-    ? state.voiceOptions
-    : VOICES.map((voice) => ({ id: voice.id, name: voice.name, tag: voice.tag, provider: voice.provider }));
   return card('语音', '四类语音各一个开关，互不从属；音色、识别实现与音量共用。', [
     toggleRow('g-voice', '手动播报', '右键菜单与斜杠命令触发的碎碎念、对话回复念出来。', g.voiceEnabled, (value) => setGlobal('voiceEnabled', value)),
-    selectField('g-voice-name', '音色', g.voiceName, voices.map((voice) => ({ value: voice.id, label: voice.name + (voice.tag ? ' · ' + voice.tag : ''), group: voice.provider })), (value) => { stopVoicePreview(); setGlobal('voiceName', value); }, 'Edge 原版音色与原创调音需联网合成；可先试听，保存后用于回复。'),
+    selectField('g-voice-name', '音色', g.voiceName, voiceMenuOptions(), (value) => { stopVoicePreview(); setGlobal('voiceName', value); }, 'Edge 原版音色与自定义音色需联网合成。选好后会自动保存。', picker => { voicePicker = picker; }),
     voicePreviewControls(),
     numberField('g-voice-volume', '音量（0–1）', g.voiceVolume, (value) => setGlobal('voiceVolume', clampNumber(value, 0, 1, 1)), { min: 0, max: 1, step: 0.05 }),
     toggleRow('g-voice-whisper', '周期碎碎念也念出来', '定时生成的那句碎碎念念出来。', g.voiceWhisperEnabled, (value) => setGlobal('voiceWhisperEnabled', value)),
@@ -98,7 +99,7 @@ function voiceCard() {
 
 function speechSourceDescription() {
   const source = protocolSelect && protocolSelect.getValue();
-  return source === 'workbuddy' ? '跟随顶部来源：WorkBuddy 语音识别。切换来源需保存；不调用 Codex。' : source === 'codex' ? '跟随顶部来源：Codex/OpenAI 语音识别。切换来源需保存；不调用 WorkBuddy。' : '当前来源未接入语音识别，不会借用 Codex 或 WorkBuddy。';
+  return source === 'workbuddy' ? '跟随顶部来源：WorkBuddy 语音识别。自动保存后生效，不调用 Codex。' : source === 'codex' ? '跟随顶部来源：Codex/OpenAI 语音识别。自动保存后生效，不调用 WorkBuddy。' : '当前来源未接入语音识别，不会借用 Codex 或 WorkBuddy。';
 }
 function updateSpeechSource() {
   const node = byId('speech-source-info'); if (node) node.textContent = speechSourceDescription();
@@ -157,7 +158,7 @@ function motionCard() {
 
 function modelCard() {
   const g = state.globals;
-  return card('对话上下文', '模型与接入方式在「AI 服务商」页配置；这里只管对话保留多少上下文。', [
+  return card('对话上下文', '模型与接入方式在上方「连接来源」设置。这里可以调整保留的对话轮数和图片数量。', [
     make('div', { class: 'grid2' }, [
       numberField('g-memory', '对话记忆轮数', g.chatMemoryRounds, (value) => setGlobal('chatMemoryRounds', Math.round(clampNumber(value, 0, 100, 0))), { min: 0, max: 100, step: 1, hint: '0 表示不带历史。' }),
       numberField('g-image-limit', '配图张数上限', g.chatImageLimit, (value) => setGlobal('chatImageLimit', Math.round(clampNumber(value, 0, 50, 0))), { min: 0, max: 50, step: 1, hint: '0 表示不限制。' }),
@@ -190,7 +191,7 @@ function pathRows() {
 
 function advancedCard() {
   return card('高级', '手改配置文件时可以从这里找到位置；「同步」会用内置默认覆盖用户配置。', [
-    make('div', {}, pathRows()),
+    make('div', { id: 'config-paths' }, pathRows()),
     make('div', { class: 'testRow' }, [button('用内置默认覆盖用户配置', syncFromDefault)]),
   ]);
 }
@@ -203,12 +204,13 @@ async function syncFromDefault() {
     danger: true,
   });
   if (!confirmed) return;
+  await flushBeforeClose();
   const status = byId('pet-status');
   setStatus(status, '正在同步…');
   try {
     const merged = await callApi('POST', '/config');
+    markDirty(false, 'pets', 'main');
     initDrafts(merged);
-    markDirty(false);
     renderPetsPanel();
     setStatus(status, '已用内置默认覆盖用户配置。', 'ok');
   } catch (error) {

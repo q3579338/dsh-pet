@@ -5,11 +5,13 @@
  * 依赖（PetRouteDeps）显式传入，模块内不读全局、不建状态。
  * @module dsh-pet/src/host/routes/assets
  */
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { PACKAGE_ROOT } from '../paths.ts';
 import { MIME, resolveAsset, resolveExisting } from '../http.ts';
 import { isValidPetId } from '../config.ts';
 import { petAvatarFile } from '../pet-avatar.ts';
+import { isPetOutfit } from '../../shared/wardrobe.ts';
+import { bundledPlayback } from '../bundled-playback.ts';
 import { existsSync } from 'node:fs';
 import type { PetRouteDeps, RouteInput } from './types.ts';
 import type { RouteResult } from '../http.ts';
@@ -18,6 +20,15 @@ import type { RouteResult } from '../http.ts';
 export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput): Promise<RouteResult | undefined> {
   const { assetRootFor, memeDirsFor, petConfigDir, userRoot, userRootFor } = deps;
   const { rest, url } = input;
+
+  if (rest === 'wardrobe') {
+    const style = url.searchParams.get('style');
+    const file =
+      isPetOutfit(style) && resolveExisting(join(dirname(deps.configPaths.defaultFile), 'wardrobe'), style + '.png');
+    return file
+      ? { kind: 'file', file, contentType: 'image/png' }
+      : { kind: 'text', status: 404, body: 'dsh-pet: outfit not found' };
+  }
 
   // 动画素材：/thumb/<素材根>/<file>，扩展名 webm（默认）/ mov（macOS 定制）。
   // 存在 `pet/<素材根>-animation/` 的宠物只查自己的目录，查不到即 404，绝不混用；
@@ -126,6 +137,20 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
     return { kind: 'text', status: 400, body: 'dsh-pet: unsupported animation format (expected .webm or .mov)' };
   }
 
+  const nameStem = fileName.replace(/\.(webm|mov)$/i, '');
+  const outfit = url.searchParams.get('outfit');
+  if (petId === 'main' && isPetOutfit(outfit) && outfit !== 'original') {
+    const dressed = resolveExisting(
+      join(dirname(deps.configPaths.defaultFile), 'wardrobe', 'actions', outfit),
+      nameStem + '.webm',
+    );
+    if (dressed !== undefined) return { kind: 'file', file: dressed, contentType: 'video/webm' };
+    // Keep the currently worn outfit on screen if one of its bundled files is missing.
+    // User-only animations may have their own artwork and still use the custom asset path.
+    if (resolveExisting(assetRootFor('.webm'), nameStem + '.webm') !== undefined)
+      return { kind: 'text', status: 404, body: 'dsh-pet: outfit animation missing' };
+  }
+
   // 素材归属：存在 `pet/<素材根>-animation/` 只查自己目录（唯一例外：mov 缺失时退回同名 webm），
   // 否则走主素材链。extraAnimDir 必须先过 resolveAsset：petId 是解码后的 URL 段，Windows 上 %5C
   // 解出的反斜杠不会被 split('/') 切开，直接 join 会让 `..\..\x` 逃出用户根读盘。
@@ -133,7 +158,7 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
 
   /** 按扩展名查同名素材（专属目录优先；否则用户根 → 包内根） */
   const findAnim = (e: string): string | undefined => {
-    const name = fileName.replace(/\.(webm|mov)$/i, '') + e;
+    const name = nameStem + e;
     return extraAnimDir !== undefined && existsSync(extraAnimDir)
       ? resolveExisting(extraAnimDir, name)
       : (resolveExisting(userRootFor(e), name) ?? resolveExisting(assetRootFor(e), name));
@@ -156,5 +181,8 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
 
   if (file === undefined) return { kind: 'text', status: 404, body: 'dsh-pet: asset not found' };
 
+  if (servedExt === '.webm' && extraAnimDir !== undefined && dirname(file) === extraAnimDir) {
+    file = await bundledPlayback(dirname(deps.configPaths.defaultFile), petId, file);
+  }
   return { kind: 'file', file, contentType: MIME[servedExt] ?? 'application/octet-stream' };
 }

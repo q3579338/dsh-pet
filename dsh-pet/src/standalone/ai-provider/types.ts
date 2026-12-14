@@ -5,6 +5,8 @@
  * 必须始终成立：字段全部 readonly，调用方不得改写服务内部状态。
  * @module dsh-pet/src/standalone/ai-provider/types
  */
+import type { CodexVoiceSpeed } from '../../shared/voice-conversation.ts';
+import type { CodexVoiceSession } from '../codex/voice-thread.ts';
 import { type createAiConfig, type StandaloneAiPublicSettings } from '../ai-config.ts';
 import { type AiFetch } from '../ai-transport.ts';
 import { type StandaloneLogger } from '../context.ts';
@@ -15,6 +17,8 @@ import type { CodexChatConnection } from '../codex/chat-connection.ts';
 import type { WorkBuddyConnection } from '../workbuddy/connection.ts';
 import type { AiRequest } from '../ai-transport.ts';
 import type { WorkBuddyEvent } from '../workbuddy/connection.ts';
+import type { ChatGPTAccount } from '../chatgpt/account.ts';
+import type { ChatGPTEffort } from '../chatgpt/effort.ts';
 
 /** 设置存储：`createAiConfig` 的返回形状。 */
 export type AiStore = ReturnType<typeof createAiConfig>;
@@ -47,6 +51,8 @@ export interface ModelDiscoveryInput {
 export interface DiscoveredModel {
   id: string;
   name: string;
+  creditMultiplier?: number;
+  efforts?: ChatGPTEffort[];
 }
 
 /** 「拉取模型」的结果：失败时 code 稳定，message 可直接展示。 */
@@ -77,8 +83,11 @@ export interface AiRuntime {
   codexEvents?: CodexEventSink;
   /** 同一个本机服务里的聊天与模型目录复用连接。 */
   codexConnection?: CodexChatConnection;
+  /** 仅本通自定义语音使用，挂断即释放。 */
+  voiceSession?: CodexVoiceSession;
   /** 国内版 WorkBuddy，只在选择它时启动。 */
   workbuddy?: WorkBuddyConnection;
+  chatgpt?: ChatGPTAccount;
 }
 
 /** 独立模式 AI 服务的对外形状。 */
@@ -91,7 +100,7 @@ export interface StandaloneAiService {
   codexVoiceModel?(): string;
   voiceSelection?(): { protocol: string; model: string };
   voiceStream?(model: string, request: AiRequest, signal: AbortSignal): AsyncIterable<WorkBuddyEvent>;
-  prepareVoice?(active: boolean): Promise<void>;
+  prepareVoice?(active: boolean, prompt?: string, onAccountChange?: () => void, speed?: CodexVoiceSpeed): Promise<void>;
   /** 就绪时返回唯一的 standalone 服务商。 */
   listProviders(): Array<{ id: string; name: string }>;
   /** 就绪时返回当前模型，否则为空。 */
@@ -126,6 +135,7 @@ export interface StandaloneAiService {
 
 /** 可注入的传输，仅供测试替换；生产使用官方 SDK。 */
 export interface StandaloneAiDependencies {
+  chatgpt?: ChatGPTAccount;
   codexAccount?: { read(): Promise<BalanceResult>; dispose(): void };
   /** 替换 fetch 以隔离网络。 */
   fetch?: AiFetch;

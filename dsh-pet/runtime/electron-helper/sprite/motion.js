@@ -14,22 +14,17 @@ Object.assign(PetSprite.prototype, {
     this.pendingMove = null;
     const { startRatio, startYRatio, targetRatio, leadSec, tailSec } = pm;
     const duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 10.09;
-    const travelWindow = Math.max(0.1, duration - leadSec - tailSec);
     const token = ++this.moveToken;
     const W = VIEW.w;
     const H = VIEW.h;
     const step = () => {
       if (this.moveToken !== token) return;
       const t = el.currentTime || 0;
-      let ratioX;
-      if (t <= leadSec) ratioX = startRatio;
-      else if (t >= duration - tailSec) ratioX = targetRatio;
-      // 按规划落点插值而不是 dir × 距离：minDist/maxDist 为负时符号必须保留，
-      // 否则规划往左、驱动往右，走完再跳回原本的方向。
-      else ratioX = startRatio + (targetRatio - startRatio) * ((t - leadSec) / travelWindow);
+      const progress = S.walkProgress(t, duration, leadSec, tailSec);
+      const ratioX = startRatio + (targetRatio - startRatio) * progress;
       // 移动的是窗口（宠物包围盒跟随）；本体在窗口内的偏移由 sendBounds 按钳制情况算
       this.sendBounds(ratioX * W - this.halfW, startYRatio * H - this.halfH);
-      if (t < duration - tailSec) {
+      if (progress < 1) {
         this.moveRef = requestAnimationFrame(step);
       } else {
         this.moveRef = null;
@@ -278,10 +273,12 @@ Object.assign(PetSprite.prototype, {
    *  （点击固定 0.55，落地按冲击速度动态取）；reduce-motion 时跳过。 */
   startSquash(el, depth = S.SQ_SQUASH) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const token = ++this.squashToken;
-    if (this.squashRef !== null) cancelAnimationFrame(this.squashRef);
+    this.stopSquash();
+    const token = this.squashToken;
     const origin = el.style.transformOrigin;
-    el.style.transformOrigin = 'bottom';
+    this.squashTarget = { el, origin };
+    // 画布底部有透明留白，绕底边压缩会把脚推到地面以下。
+    el.style.transformOrigin = '50% ' + (S.FEET_Y / S.CANVAS_H) * 100 + '%';
     const t0 = performance.now();
     const step = () => {
       if (this.squashToken !== token) return;
@@ -292,6 +289,7 @@ Object.assign(PetSprite.prototype, {
         this.squashRef = requestAnimationFrame(step);
       } else {
         this.squashRef = null;
+        this.squashTarget = null;
         el.style.transformOrigin = origin;
         // 恢复纯镜像（若期间 switchTo 重置过 transform，也以镜像为准）
         el.style.transform = this.facing === 'right' ? 'scaleX(-1)' : '';
@@ -302,6 +300,12 @@ Object.assign(PetSprite.prototype, {
 
   stopSquash() {
     this.squashToken++;
+    if (this.squashTarget) {
+      const { el, origin } = this.squashTarget;
+      this.squashTarget = null;
+      el.style.transformOrigin = origin;
+      el.style.transform = this.facing === 'right' ? 'scaleX(-1)' : '';
+    }
     if (this.squashRef !== null) {
       cancelAnimationFrame(this.squashRef);
       this.squashRef = null;

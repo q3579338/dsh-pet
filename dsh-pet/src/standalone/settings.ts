@@ -7,6 +7,7 @@
  */
 import type { ModelDiscoveryInput, ModelDiscoveryResult } from './ai-provider/types.ts';
 import { z } from 'zod';
+import { AI_PROTOCOLS } from './ai-config.ts';
 
 /** 设置服务的对外形状，不绑定具体模型后端。 */
 export interface StandaloneSettingsService {
@@ -43,7 +44,8 @@ const endpoint = z
 /** 设置补丁的契约：未知字段一律拒绝。 */
 const settingsSchema = z
   .object({
-    protocol: z.enum(['openai-compatible', 'anthropic', 'codex', 'workbuddy']).optional(),
+    protocol: z.enum(AI_PROTOCOLS).optional(),
+    chatgptEffort: z.string().max(12).optional(),
     baseUrl: endpoint.optional(),
     model: z.string().max(200).optional(),
     /** 只限长度；取值枚举由 ai-config.ts 的持久化校验把关，避免两处各写一份名单。 */
@@ -70,6 +72,7 @@ export function validateSettings(input: unknown): z.infer<typeof settingsSchema>
 /** 可出现在响应里的字段白名单。 */
 const publicNames = [
   'protocol',
+  'chatgptEffort',
   'baseUrl',
   'model',
   'balanceProvider',

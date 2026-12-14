@@ -1,7 +1,7 @@
 /**
  * JSONC 容忍读取：把用户手写、带 // 注释的配置解析成对象。
  *
- * 不校验字段，不做合并；解析失败一律抛出，由调用方决定回退还是报错。
+ * 不校验字段，不做合并；读取或解析失败返回 undefined，由调用方决定回退还是报错。
  * 必须始终成立：只做去注释与解析，绝不改写用户文件内容。
  * @module dsh-pet/src/host/config/jsonc
  */
@@ -10,39 +10,44 @@ import type { ConfigPaths } from './constants.ts';
 
 /** 仅删除字符串之外的 JSONC 注释，保留字符串转义、换行与相邻 JSON token 的分隔。 */
 function stripJsonc(src: string): string {
+  if (!src.includes('//') && !src.includes('/*')) return src.trim();
   let out = '';
+  let start = 0;
   let inString = false;
   for (let i = 0; i < src.length; i++) {
     const ch = src[i];
     if (inString) {
-      out += ch;
-      if (ch === '\\' && i + 1 < src.length) {
-        out += src[++i];
-      } else if (ch === '"') {
-        inString = false;
-      }
+      if (ch === '\\') i++;
+      else if (ch === '"') inString = false;
     } else if (ch === '"') {
       inString = true;
-      out += ch;
     } else if (ch === '/' && src[i + 1] === '/') {
-      out += ' ';
+      out += src.slice(start, i) + ' ';
       while (i + 1 < src.length && src[i + 1] !== '\r' && src[i + 1] !== '\n') i++;
+      start = i + 1;
     } else if (ch === '/' && src[i + 1] === '*') {
       const end = src.indexOf('*/', i + 2);
       if (end === -1) throw new SyntaxError('Unterminated JSONC block comment');
-      out += src.slice(i, end + 2).replace(/[^\r\n]/g, ' ');
+      out += src.slice(start, i) + ' ' + src.slice(i, end + 2).replace(/[^\r\n]+/g, '');
       i = end + 1;
-    } else {
-      out += ch;
+      start = i + 1;
     }
   }
-  return out.trim();
+  return (out + src.slice(start)).trim();
 }
 
+// 只复用最近一份内置模板的去注释结果。仍按文件原文判等，每次解析出独立对象。
+// 用户配置和外部角色不驻留，文件替换、删除或损坏会立即反映在下一次读取里。
+let lastTemplate: { source: string; json: string } | undefined;
+
 /** 读取并解析 JSONC 文件；不存在/解析失败 → undefined（调用方决定处理） */
-export function readJsonc(path: string): Record<string, unknown> | undefined {
+export function readJsonc(path: string, builtIn = false): Record<string, unknown> | undefined {
   try {
-    const raw = JSON.parse(stripJsonc(readFileSync(path, 'utf8'))) as unknown;
+    const source = readFileSync(path, 'utf8');
+    const hit = builtIn && lastTemplate?.source === source;
+    const json = hit && lastTemplate ? lastTemplate.json : stripJsonc(source);
+    const raw = JSON.parse(json) as unknown;
+    if (builtIn && !hit && source.length <= 128 * 1024) lastTemplate = { source, json };
     return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : undefined;
   } catch {
     return undefined;

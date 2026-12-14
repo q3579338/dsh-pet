@@ -7,11 +7,12 @@ export function firstSpeechPart(text: string, complete = false): string | undefi
   if (!clean) return undefined;
   let end = 0;
   for (const char of clean) {
-    if (end + char.length > MAX_PART_CHARS) break;
+    if (end + char.length > MAX_PART_CHARS) return clean.slice(0, end).trimEnd();
     end += char.length;
     if (end >= 8 && /[。！？!?；;\n]/u.test(char)) return clean.slice(0, end).trimEnd();
   }
-  if (end >= MAX_PART_CHARS - 1 || (complete && end > 0)) return clean.slice(0, end).trimEnd();
+  // 第 99 个字符后可能接单字，也可能接代理对。等下一个字符确定边界，避免预热错段。
+  if (complete || (end === MAX_PART_CHARS && !/[\uD800-\uDBFF]$/u.test(clean))) return clean.slice(0, end).trimEnd();
   return undefined;
 }
 

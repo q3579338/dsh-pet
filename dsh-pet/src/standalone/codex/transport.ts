@@ -11,7 +11,7 @@ import { codexRecord } from './client.ts';
 import { CodexQueue } from './events.ts';
 import type { DiscoveredModel } from '../ai-provider/types.ts';
 import { createCodexChatConnection, type CodexChatConnection } from './chat-connection.ts';
-import { companionThreadConfig, selectChatModel } from './chat-policy.ts';
+import { companionThreadOptions, selectChatModel } from './chat-policy.ts';
 import { codexFailure, CodexFailure } from './errors.ts';
 
 /** 桌宠的 Codex 对话工作区独立于游戏项目，避免加载游戏的工程指令。 */
@@ -86,17 +86,10 @@ export async function* codexTextStream(
     const selected = selectChatModel(models, settings.model);
     if (signal.aborted) throw new CodexFailure('Codex 回复已停止。');
     const started = codexRecord(
-      await client.request('thread/start', {
-        cwd,
-        ephemeral: true,
-        sandbox: 'read-only',
-        approvalPolicy: 'never',
-        model: selected.id,
-        config: companionThreadConfig(codexRecord(current).config),
-        baseInstructions:
-          'You are a desktop companion in a dedicated chat. Reply in Chinese. Do not use tools, inspect files, execute commands or change settings. Only converse with the user.',
-        developerInstructions: request.system,
-      }),
+      await client.request(
+        'thread/start',
+        companionThreadOptions(cwd, selected.id, codexRecord(current).config, request.system),
+      ),
     );
     const thread = codexRecord(started.thread);
     if (typeof thread.id !== 'string') throw new Error('Codex 没有返回可用的对话。');

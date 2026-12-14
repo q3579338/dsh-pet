@@ -21,6 +21,8 @@ import { saveConfigRoute } from './save.ts';
 import { setPetDisplay } from './display.ts';
 import { savePetLayer } from './entry.ts';
 import { savePetSelection } from './selection.ts';
+import { handlePetCatalog } from './pet-catalog.ts';
+import { handleDeltaGraphics } from './delta-graphics.ts';
 
 /** 内容配置领域：未命中返回 undefined，命中返回应答。 */
 export async function handleConfigRoutes(deps: PetRouteDeps, input: RouteInput): Promise<RouteResult | undefined> {
@@ -33,6 +35,8 @@ export async function handleConfigRoutes(deps: PetRouteDeps, input: RouteInput):
   // 整个种类层的实例写回（设置页改文件宠物的配置 → POST /pet-config）
   if (input.rest === 'pet-config') return savePetLayer(deps, input);
   if (input.rest === 'pet-selection') return savePetSelection(deps, input);
+  if (input.rest.startsWith('pet-catalog')) return handlePetCatalog(deps, input);
+  if (input.rest === 'delta-graphics') return handleDeltaGraphics(deps, input);
   // 配置文件路径 + 存储位置清单（设置页「高级配置」与「卸载与存储」展示用）
   if (input.rest === 'config/meta') return getMeta(deps);
   return undefined;

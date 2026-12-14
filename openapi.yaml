@@ -2540,6 +2540,12 @@ paths:
           description: 动画文件名（可含子路径）。**扩展名必须是 `.webm` 或 `.mov`**
           schema:
             type: string
+        - name: outfit
+          in: query
+          description: main 素材根的内置动作换装。其它角色沿用自己的动作素材。
+          schema:
+            type: string
+            enum: [midnight, cafe, moon]
       responses:
         "200":
           description: 动画文件
@@ -3070,6 +3076,107 @@ paths:
                                 description: 展示用副标题，如「女 · 活泼」；可能缺省。
         "405":
           description: 方法不是 GET。
+
+  /dsh-pet-7340/wardrobe:
+    get:
+      tags: [Assets]
+      operationId: getPetOutfit
+      summary: 获取蓝毛小女仆的换装图片
+      parameters:
+        - name: style
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [original, midnight, cafe, moon]
+      responses:
+        "200":
+          description: 透明 PNG 换装图片
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        "404":
+          description: 换装不存在
+
+  /dsh-pet-7340/pet-catalog:
+    get:
+      tags: [Config]
+      operationId: listPetPacks
+      summary: 读取可选角色清单及本机安装状态
+      responses:
+        "200":
+          description: 返回 packs 数组，各项包含 id、name、bundled、bytes、installed。
+
+  /dsh-pet-7340/pet-catalog/preview:
+    get:
+      tags: [Assets]
+      operationId: getPetPackPreview
+      summary: 读取可选角色的本地预览
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 成功返回 PNG，失败返回 JSON 失败实体。
+
+  /dsh-pet-7340/pet-catalog/install:
+    post:
+      tags: [Config]
+      operationId: installPetPack
+      summary: 安装指定的可选角色包
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        "200":
+          description: 成功返回 ok 和配置，失败返回失败实体。
+        "400":
+          description: 请求体不是合法 JSON。
+
+  /dsh-pet-7340/delta-graphics:
+    get:
+      tags: [Config]
+      operationId: getDeltaGraphics
+      summary: 读取三角洲的本机画面配置
+      responses:
+        "200":
+          description: 成功返回 revision、running、canRestore 和当前画面设置，失败返回失败实体。
+    post:
+      tags: [Config]
+      operationId: updateDeltaGraphics
+      summary: 应用画面设置或恢复最近一次备份
+      description: 仅在 Windows 桌宠应用中支持，要求退出游戏并提供当前 revision。应用时分辨率宽高需同时填写，留空的项目保留当前值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, revision]
+              properties:
+                action: { type: string, enum: [apply, restore] }
+                revision: { type: string }
+                width: { type: integer, minimum: 800, maximum: 7680 }
+                height: { type: integer, minimum: 600, maximum: 4320 }
+                fps:
+                  oneOf:
+                    - { const: 0 }
+                    - { type: integer, minimum: 30, maximum: 360 }
+                quality: { type: integer, minimum: 0, maximum: 4 }
+      responses:
+        "200":
+          description: 返回新的状态和 revision，或失败实体。
+        "400":
+          description: 请求体不是合法 JSON。
 
   /dsh-pet-7340/character:
     get:
@@ -4987,6 +5094,10 @@ components:
             宠物固定：`true` = 随机动画链不再抽「转向 / 移动」两档（宠物不自己翻朝向、不自己走开，
             只播原地待机与随机小动作）。**只影响随机链**——右键菜单点播、`POST /anim`、
             事件动画（余额/碎碎念/工作状态）、点击回应与拖拽均不受影响。缺失默认 `false`。
+        outfit:
+          type: string
+          enum: [midnight, cafe, moon]
+          description: 蓝毛小女仆的内置动作服装，缺失时穿原版女仆装。
         display:
           type: string
           enum: [web, desktop, both, none]
@@ -5100,6 +5211,10 @@ components:
         fixedEnabled:
           type: boolean
           description: 宠物固定（随机链不再抽「转向 / 移动」两档；主动触发不受影响）
+        outfit:
+          type: string
+          enum: [original, midnight, cafe, moon]
+          description: 蓝毛小女仆的内置动作服装，original 恢复原版。
         display:
           type: string
           enum: [web, desktop, both, none]

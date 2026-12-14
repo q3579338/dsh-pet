@@ -28,7 +28,7 @@ function probe() {
   };
   runInNewContext(
     petSelectionScript() +
-      '\nglobalThis.api={initPetSelection,changePetSelectionMode,saveSelectedPets,get:()=>JSON.parse(JSON.stringify(petSelection))};',
+      '\nglobalThis.api={initPetSelection,changePetSelectionMode,writeSelectedPets,get:()=>JSON.parse(JSON.stringify(petSelection))};',
     context,
   );
   return {
@@ -37,7 +37,7 @@ function probe() {
     api: context.api as {
       initPetSelection(config: unknown): void;
       changePetSelectionMode(mode: string): void;
-      saveSelectedPets(): Promise<void>;
+      writeSelectedPets(): Promise<void>;
       get(): { mode: string; ids: string[] };
     },
   };
@@ -67,7 +67,7 @@ test('已有宠物草稿时拒绝保存显示选择，不吞草稿或向宿主�
   p.api.initPetSelection(p.state.config);
   p.api.changePetSelectionMode('multiple');
   p.state.dirtyPets = true;
-  await p.api.saveSelectedPets();
+  await assert.rejects(p.api.writeSelectedPets(), /宠物设置尚未保存/u);
   assert.equal(p.context.calls, 0);
   assert.equal(p.state.dirtyPets, true);
   assert.equal(p.state.dirtySelection, true);

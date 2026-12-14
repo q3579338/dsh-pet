@@ -8,6 +8,46 @@
  */
 'use strict';
 
+// A fast save may arrive while the initial /config request is in flight.
+let initialOutfit;
+window.petBridge?.onOutfit?.((change) => {
+  if (sprites.length === 0) initialOutfit = change;
+  for (const sprite of sprites) sprite.applyOutfit(change);
+});
+
+let displayHidden = false;
+window.petBridge?.onDisplayHidden?.((hidden) => {
+  displayHidden = hidden === true;
+  for (const sprite of sprites) sprite.setDisplayHidden(displayHidden);
+});
+
+let gameRetreat;
+window.petBridge?.onGameMode?.((active) => {
+  gameRetreat?.cancel();
+  if (!active) {
+    gameRetreat = undefined;
+    return;
+  }
+  // 先点头确认，随后向最近的横向边缘收起。只变换坐标框内的画面。
+  const body = rootEl.querySelector('.pet-sprite');
+  if (!body) return;
+  const direction =
+    window.screenX + window.innerWidth / 2 < window.screen.availLeft + window.screen.availWidth / 2 ? -1 : 1;
+  gameRetreat = rootEl.animate(
+    [
+      { transform: 'translateX(0) rotate(0)', opacity: 1 },
+      { transform: 'translateY(8px) rotate(' + direction * 6 + 'deg) scale(.96)', opacity: 1, offset: 0.25 },
+      { transform: 'translateX(0) rotate(0)', opacity: 1, offset: 0.43 },
+      { transform: 'translateX(' + direction * 105 + '%) scale(.64)', opacity: 0 },
+    ],
+    {
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 180 : 760,
+      easing: 'ease-in-out',
+      fill: 'forwards',
+    },
+  );
+});
+
 // 配置（大声报错；失败 5s 重试）
 function showError(message) {
   console.error('[dsh-pet] ' + message);
@@ -93,9 +133,14 @@ async function boot() {
     }
     for (const s of sprites) s.dispose();
     sprites = [new PetSprite(pet)];
+    if (initialOutfit) sprites[0].applyOutfit(initialOutfit);
+    initialOutfit = undefined;
     window.__dshPetDebug.configOk = true;
     window.__dshPetDebug.spriteCount = sprites.length;
-    for (const s of sprites) s.playIdle();
+    for (const s of sprites) {
+      s.setDisplayHidden(displayHidden);
+      s.playIdle();
+    }
     startLoops();
   } catch (e) {
     const msg = '配置加载失败：' + (e && e.message ? String(e.message) : String(e));
@@ -111,11 +156,7 @@ async function boot() {
 function injectAssets() {
   const style = document.createElement('style');
   style.textContent =
-    '@font-face{font-family:"ShangshouSoftCandy";src:url("' +
-    BASE +
-    '/font/' +
-    encodeURIComponent('上首软糖体') +
-    '.ttf") format("truetype");font-display:swap;font-weight:400}' +
+    '@font-face{font-family:"ShangshouSoftCandy";src:local("上首软糖体"),local("ShangshouSoftCandy");font-display:swap;font-weight:400}' +
     '.pet-hit{cursor:url("' +
     BASE +
     '/pic/cursor-grab.png") 16 16, grab}' +

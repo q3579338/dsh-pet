@@ -183,6 +183,7 @@ function createSelect(options, value, onChange) {
       current = next;
       paint();
     },
+    setOptions: (next) => { options = next; paint(); },
     redraw: paint,
   };
 }

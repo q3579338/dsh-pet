@@ -28,6 +28,7 @@ import { createCodexAttachments } from '../standalone/codex/attachments.ts';
 import { startDesktopEntry, revealExistingWindows, type StartupApp, type DpiScreen } from './startup.ts';
 import { writeStandaloneRuntime } from '../standalone/runtime-state.ts';
 import { createCompanionWindow, type CompanionWindow } from './companion-window.ts';
+import { createChatGPTAccount } from '../standalone/chatgpt/account.ts';
 
 useCodexProfile();
 
@@ -48,10 +49,16 @@ interface ElectronApp extends StartupApp {
   on(event: 'codex-bigfish:chat', listener: (view?: 'chat' | 'config') => void): void;
   on(event: 'will-quit', listener: () => void): void;
 }
-const { app, session, nativeImage, screen, BrowserWindow, ipcMain, dialog } = createRequire(import.meta.url)(
-  'electron',
-) as {
+const { app, session, nativeImage, screen, BrowserWindow, ipcMain, dialog, safeStorage, shell } = createRequire(
+  import.meta.url,
+)('electron') as {
   app: ElectronApp;
+  safeStorage?: {
+    isEncryptionAvailable(): boolean;
+    encryptString(value: string): Buffer;
+    decryptString(value: Buffer): string;
+  };
+  shell?: { openExternal(url: string): Promise<void> };
   screen: DpiScreen;
   BrowserWindow: {
     new (options: Record<string, unknown>): CompanionWindow;
@@ -120,7 +127,17 @@ async function boot(): Promise<void> {
 
   // 与 CLI 同一套安全模型：令牌只经「配置页地址的 #token=」递给浏览器，不进日志
   const security = createRequestSecurity();
-  const ai = createStandaloneAi(dshHomeDir(), logger);
+  const chatgpt =
+    safeStorage && shell && process.platform === 'win32'
+      ? createChatGPTAccount({
+          home: dshHomeDir(),
+          storageAvailable: () => safeStorage.isEncryptionAvailable(),
+          encrypt: (value) => safeStorage.encryptString(value),
+          decrypt: (value) => safeStorage.decryptString(value),
+          openBrowser: (url) => shell.openExternal(url),
+        })
+      : undefined;
+  const ai = createStandaloneAi(dshHomeDir(), logger, { chatgpt });
   const context = createStandaloneContext({
     port: () => port,
     logger,
@@ -134,7 +151,15 @@ async function boot(): Promise<void> {
     shutdown: () => app.quit(),
   });
 
-  const server = await startRouter(routes, { security, ai, log, status, landingPage });
+  const server = await startRouter(routes, {
+    security,
+    ai,
+    log,
+    status,
+    landingPage,
+    chatgpt,
+    chatgptUsage: shell ? () => shell.openExternal('https://chatgpt.com/settings/usage') : undefined,
+  });
   port = server.port;
   const origin = `http://127.0.0.1:${port}`;
   const companion = createCompanionWindow({
@@ -153,12 +178,17 @@ async function boot(): Promise<void> {
         noLink: true,
       }) === 1,
   });
-  ipcMain.on('codex-bigfish:chat', (_event, requested) => {
-    const petId =
-      typeof requested === 'string' && desktopPets().some((pet) => pet.id === requested) ? requested : undefined;
-    companion.open('chat', true, petId);
-  });
-  app.on('codex-bigfish:chat', (view) => companion.open(view));
+  const openCompanion = (view: 'chat' | 'config' = 'chat', activate = true, requested?: unknown): void => {
+    if (view === 'config') return companion.open(view, activate);
+    const active = desktopPets();
+    if (typeof requested === 'string') {
+      if (active.some((pet) => pet.id === requested)) companion.open('chat', activate, requested);
+      return;
+    }
+    companion.open(active.length ? 'chat' : 'config', activate);
+  };
+  ipcMain.on('codex-bigfish:chat', (_event, requested) => openCompanion('chat', true, requested));
+  app.on('codex-bigfish:chat', (view) => openCompanion(view));
   log(`本机服务 ${origin}`);
   const releaseRuntime = writeStandaloneRuntime(dshHomeDir(), {
     name: 'dsh-pet-app',
@@ -204,7 +234,7 @@ async function boot(): Promise<void> {
       security.token,
     );
     if (process.argv.includes('--chat') || process.argv.includes('--chat-no-focus'))
-      companion.open('chat', !process.argv.includes('--chat-no-focus'));
+      openCompanion('chat', !process.argv.includes('--chat-no-focus'));
   });
   process.env.DSH_PET_APP_TOKEN = security.token;
   try {

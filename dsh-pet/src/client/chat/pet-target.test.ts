@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseChatPetId } from './pet-target.ts';
+import { chatPetsForSurface, chooseChatPetId } from './pet-target.ts';
 import { createPetChatState } from './state.ts';
 import type { Pet } from '../../shared/types.ts';
 import type { PanelData } from './types.ts';
@@ -10,26 +10,32 @@ const pets = [
   { id: 'main', name: '原大肥鱼', display: 'none' },
   { id: 'mai', name: '麦晓雯', display: 'desktop' },
 ] as Pet[];
-test('桌面对话默认选当前显示的麦晓雯，不选排第一但已隐藏的旧角色', () => {
-  assert.equal(chooseChatPetId(pets, '', true), 'mai');
-  assert.equal(chooseChatPetId(pets, 'main', true, true), 'mai');
-  assert.equal(chooseChatPetId(pets, 'main', true), 'main', '仍可手动查看隐藏角色自己的历史');
+test('只有已启用的桌宠进入对话列表，当前宠物隐藏时切到仍然启用的宠物', () => {
+  const desktopPets = chatPetsForSurface(pets, true);
+  assert.deepEqual(
+    desktopPets.map((pet) => pet.id),
+    ['mai'],
+  );
+  assert.equal(chooseChatPetId(desktopPets, '', true), 'mai');
+  assert.equal(chooseChatPetId(desktopPets, 'main', true), 'mai');
 });
-test('多宠保留当前可见对象，浏览器优先自己的可见宠物，全部隐藏时仍可看历史', () => {
+test('多宠保留当前可见对象，桌宠全部停用时对话无目标', () => {
   const both = [
     { ...pets[0], display: 'web' },
     { ...pets[1], display: 'both' },
   ] as Pet[];
   assert.equal(chooseChatPetId(both, '', false), 'main');
-  assert.equal(chooseChatPetId(both, 'mai', true, true), 'mai');
+  assert.equal(chooseChatPetId(chatPetsForSurface(both, true), 'mai', true), 'mai');
   assert.equal(
     chooseChatPetId(
-      pets.map((p) => ({ ...p, display: 'none' })),
+      chatPetsForSurface(
+        pets.map((p) => ({ ...p, display: 'none' })),
+        true,
+      ),
       'mai',
       true,
-      true,
     ),
-    'mai',
+    '',
   );
   assert.equal(chooseChatPetId([], '', true), '');
 });

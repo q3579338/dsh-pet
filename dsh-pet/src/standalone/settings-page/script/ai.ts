@@ -14,10 +14,14 @@ const AI_TEST_URL = '/standalone-ai/test';
 const AI_BALANCE_URL = '/standalone-ai/balance';
 let previousModelProtocol = null;
 const protocolModels = new Map();
+let balanceRequest = 0;
+const changedKeys = new Set();
+const editingKeys = new Set();
 
 function syncProtocolFields() {
   const codex = protocolSelect && protocolSelect.getValue() === 'codex';
   const workbuddy = protocolSelect && protocolSelect.getValue() === 'workbuddy';
+  const chatgpt = isChatgptSelected();
   const balanceResult = byId('balance-result');
   const protocol = protocolSelect && protocolSelect.getValue();
   if (previousModelProtocol !== protocol) {
@@ -28,17 +32,24 @@ function syncProtocolFields() {
     previousModelProtocol = protocol;
   }
   if (balanceResult && balanceResult.dataset.protocol !== protocol) {
+    balanceRequest++;
     balanceResult.textContent = '';
+    balanceResult.dataset.ok = '';
+    balanceResult.dataset.error = '';
     balanceResult.dataset.protocol = protocol;
+    balanceResult.dataset.loading = '';
   }
   for (const id of ['baseUrl', 'apiKey', 'deepseekApiKey']) {
     const field = byId(id) && byId(id).closest('.field');
-    if (field) field.hidden = codex || workbuddy;
+    if (field) field.hidden = codex || workbuddy || chatgpt;
   }
   if (byId('codex-note')) byId('codex-note').hidden = !codex;
   if (byId('workbuddy-note')) byId('workbuddy-note').hidden = !workbuddy;
+  if (byId('chatgpt-fields')) byId('chatgpt-fields').hidden = !chatgpt;
+  if (byId('chatgpt-effort-field')) byId('chatgpt-effort-field').hidden = !chatgpt;
+  if (byId('connection-balance')) byId('connection-balance').hidden = chatgpt;
   if (byId('balance-provider-host')) byId('balance-provider-host').hidden = codex || workbuddy;
-  if (byId('balance-provider-label')) byId('balance-provider-label').textContent = codex ? 'Codex 额度与用量' : workbuddy ? 'WorkBuddy 额度' : '余额查询服务商';
+  if (byId('balance-provider-label')) byId('balance-provider-label').textContent = codex ? 'Codex 额度与用量' : workbuddy ? 'WorkBuddy 积分余额' : '余额查询服务商';
   if (byId('balance-provider-note')) byId('balance-provider-note').textContent = codex
     ? '读取当前 Codex 的套餐、窗口剩余额度、重置时间、额外点数和 Token 活动。额外点数以 Credits 显示；结果最多缓存 30 秒。'
     : workbuddy ? '读取当前国内版 WorkBuddy 的套餐、本期积分总量、已用和剩余积分。与 Codex 订阅分开查询。' : '选定余额服务商后，用保存的对应密钥查询余额。';
@@ -47,11 +58,18 @@ function syncProtocolFields() {
     byId('balance-btn').hidden = false;
     byId('balance-btn').disabled = !codex && !workbuddy && (!balanceSelect || balanceSelect.getValue() === '');
   }
-  byId('model').placeholder = codex ? 'default：跟随本机 Codex，或从列表选择' : workbuddy ? '从 WorkBuddy 内置模型在线目录选择' : '填写或拉取模型 ID';
-  if (byId('model-note')) byId('model-note').textContent = workbuddy ? '点右侧箭头读取 WorkBuddy 在线内置模型目录，DeepSeek 优先显示；选好后点击测试连接确认实际可用。' : '可以直接手填；点右侧箭头拉取模型列表后选择，选择后保存到本机。';
+  byId('model').placeholder = codex ? 'default：跟随本机 Codex，或从列表选择' : workbuddy ? '从 WorkBuddy 内置模型在线目录选择' :
+    chatgpt ? '从 ChatGPT 账号目录选择' : '填写或拉取模型 ID';
+  if (byId('model-note')) byId('model-note').textContent = workbuddy ? '点右侧箭头读取国内版 WorkBuddy 桌面模型目录。× 为基础积分倍率，实际扣费以 WorkBuddy 为准。' :
+    chatgpt ? '授权后点右侧箭头，从该 ChatGPT 账号可用的模型中选择。' : '可以直接填写模型 ID，或从右侧列表选择。';
   if (codex && !byId('model').value.trim()) byId('model').value = 'default';
   if (workbuddy && !byId('model').value.trim()) byId('model').value = 'deepseek-v4-flash';
   if (typeof updateSpeechSource === 'function') updateSpeechSource();
+  if (workbuddy && byId('balance-result')?.textContent === '') refreshWorkBuddySettings();
+  if (chatgpt) {
+    fillEfforts();
+    void refreshChatgpt();
+  }
 }
 
 async function aiRequest(method, body) {
@@ -73,7 +91,7 @@ async function aiRequest(method, body) {
   return response.json();
 }
 
-function populateAi(data) {
+function populateAi(data, notify = true) {
   if (data.protocol !== undefined && protocolSelect) protocolSelect.setValue(String(data.protocol));
   for (const id of ['baseUrl', 'model']) {
     if (data[id] !== undefined && byId(id)) byId(id).value = String(data[id]);
@@ -89,8 +107,9 @@ function populateAi(data) {
   byId('deepseekApiKey').value = '';
   byId('deepseekApiKey').disabled = false;
   syncProtocolFields();
-  markDirty(false, 'ai');
-  window.dispatchEvent(new CustomEvent('pet-ai-source-changed'));
+  if (isChatgptSelected() && byId('chatgpt-effort'))
+    byId('chatgpt-effort').value = data.chatgptEffort || 'default';
+  if (notify) window.dispatchEvent(new CustomEvent('pet-ai-source-changed'));
 }
 
 /** 把余额结果翻成一行可读文案；失败一律说明原因，不显示伪造数字。 */
@@ -123,16 +142,26 @@ function describeBalance(data) {
   return '已取到余额数据。';
 }
 
-function wireBalanceQuery() {
+function refreshWorkBuddySettings() {
+  if (protocolSelect?.getValue() !== 'workbuddy' || byId('panel-config')?.hidden !== false) return;
+  const button = byId('model-toggle');
+  if (button && !button.disabled) void fetchModelOptions(button, false);
+  if (byId('balance-result')?.dataset.loading !== 'true') void refreshBalance();
+}
+
+async function refreshBalance() {
   const button = byId('balance-btn');
   const result = byId('balance-result');
-  button.addEventListener('click', async () => {
     const queriedProtocol = protocolSelect && protocolSelect.getValue();
+    const requestId = ++balanceRequest;
+    const current = () => requestId === balanceRequest && protocolSelect?.getValue() === queriedProtocol;
     button.disabled = true;
+    result.dataset.loading = 'true';
     result.className = ['codex', 'workbuddy'].includes(queriedProtocol) ? 'status codex-balance' : 'status';
     result.dataset.ok = '';
     result.dataset.error = '';
-    result.textContent = queriedProtocol === 'codex' ? '正在读取 Codex 额度与用量…' : '正在查询余额…';
+    result.textContent = queriedProtocol === 'codex' ? '正在读取 Codex 额度与用量…'
+      : queriedProtocol === 'workbuddy' ? '正在读取 WorkBuddy 积分…' : '正在查询余额…';
     try {
       const response = await fetch(AI_BALANCE_URL, {
         method: 'POST',
@@ -143,20 +172,26 @@ function wireBalanceQuery() {
       });
       if (!response.ok) throw new Error('查询被拒绝（HTTP ' + response.status + '）');
       const data = await response.json();
-      if (protocolSelect && protocolSelect.getValue() !== queriedProtocol) return;
+      if (!current()) return;
       const ok = data && data.ok === true;
       if (ok) result.dataset.ok = 'true';
       else result.dataset.error = 'true';
       result.textContent = (ok ? '✓ ' : '✗ ') + describeBalance(data);
     } catch (error) {
-      if (protocolSelect && protocolSelect.getValue() !== queriedProtocol) return;
+      if (!current()) return;
       result.dataset.error = 'true';
       result.textContent = '✗ ' + (error && error.message ? error.message : String(error));
     } finally {
-      const local = protocolSelect && ['codex', 'workbuddy'].includes(protocolSelect.getValue());
-      button.disabled = !local && (!balanceSelect || balanceSelect.getValue() === '');
+      if (current()) {
+        result.dataset.loading = '';
+        const local = ['codex', 'workbuddy'].includes(queriedProtocol);
+        button.disabled = !local && (!balanceSelect || balanceSelect.getValue() === '');
+      }
     }
-  });
+}
+
+function wireBalanceQuery() {
+  byId('balance-btn').addEventListener('click', () => void refreshBalance());
 }
 
 function wireKeyDelete(status) {
@@ -237,42 +272,62 @@ function wireTest(testBtn, testResult) {
   });
 }
 
-function wireSave(form, save, status) {
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-    save.disabled = true;
-    setStatus(status, '正在保存到本机…');
-    const input = {
-      protocol: protocolSelect ? protocolSelect.getValue() : 'openai-compatible',
-      baseUrl: byId('baseUrl').value.trim(),
-      model: byId('model').value.trim(),
-      balanceProvider: balanceSelect ? balanceSelect.getValue() : '',
-      apiKey: byId('apiKey').value,
-      deepseekApiKey: byId('deepseekApiKey').value,
-    };
-    byId('apiKey').value = '';
-    byId('deepseekApiKey').value = '';
-    try {
-      populateAi(await aiRequest('POST', input));
-      setStatus(status, '已保存到本机。', 'ok');
-    } catch (error) {
-      setStatus(status, error && error.message ? error.message : String(error), 'error');
-    } finally {
-      save.disabled = false;
+async function writeAiDraft(current, interactive) {
+  const form = byId('settings');
+  if (interactive ? !form.reportValidity() : form.checkValidity && !form.checkValidity())
+    throw new Error('请先填写有效的连接地址和模型设置。');
+  const protocol = protocolSelect?.getValue() || 'openai-compatible';
+  const input = {
+    protocol,
+    baseUrl: byId('baseUrl').value.trim(),
+    model: byId('model').value.trim(),
+    balanceProvider: balanceSelect ? balanceSelect.getValue() : '',
+    ...(isChatgptSelected() ? { chatgptEffort: byId('chatgpt-effort').value || 'default' } : {}),
+  };
+  for (const name of ['apiKey', 'deepseekApiKey']) {
+    if ((interactive || changedKeys.has(name)) && !['codex', 'workbuddy', 'chatgpt'].includes(protocol))
+      input[name] = byId(name).value;
+  }
+  const saved = await aiRequest('POST', input);
+  for (const name of ['apiKey', 'deepseekApiKey']) {
+    if (input[name] !== undefined && byId(name).value === input[name]) {
+      byId(name).value = '';
+      changedKeys.delete(name);
     }
-  });
+  }
+  if (!current()) return;
+  // Keep focus and draft fields stable across auto-saves, including an unfinished password input.
+  byId('key-state').textContent = saved.hasKey ? '已保存 · 不回显' : '尚未设置';
+  byId('key-actions').hidden = saved.hasKey !== true;
+  byId('deepseek-key-state').textContent = saved.hasDeepseekKey ? '已保存 · 不回显' : '尚未设置';
+  byId('deepseek-key-actions').hidden = saved.hasDeepseekKey !== true;
+  window.dispatchEvent(new CustomEvent('pet-ai-source-changed'));
 }
 
 function wireAiPanel() {
-  for (const kind of ['input', 'change']) byId('settings').addEventListener(kind, () => markDirty(true, 'ai'));
+  const form = byId('settings');
+  for (const kind of ['input', 'change']) form.addEventListener(kind, (event) => {
+    const id = event.target?.id;
+    if (id === 'apiKey' || id === 'deepseekApiKey') {
+      if (kind === 'input') {
+        editingKeys.add(id);
+        return;
+      }
+      editingKeys.delete(id);
+      changedKeys.add(id);
+    }
+    markDirty(true, 'ai');
+  });
   wireModelPicker();
   const status = byId('status');
   wireKeyDelete(status);
   wireDeepseekKeyDelete(status);
   wireTest(byId('test-btn'), byId('test-result'));
   wireBalanceQuery();
-  wireSave(byId('settings'), byId('save'), status);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    return saveNow('ai');
+  });
 }
 `;
 }

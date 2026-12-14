@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 
 import { coreScript } from './script/core.ts';
+import { autosaveScript } from './script/autosave.ts';
 import { globalsScript } from './script/globals.ts';
 import { petsScript } from './script/pets.ts';
 import { widgetsScript } from './script/widgets.ts';
@@ -78,6 +79,7 @@ function probe(): Probe {
       weights: { idle: 10, turn: 5, move: 5 },
     }),
     widgetsScript(),
+    autosaveScript(),
     globalsScript(),
     petsScript(),
     'globalThis.__probe = { state, motionCard, pickGlobals, petsBody };',
@@ -87,6 +89,8 @@ function probe(): Probe {
     location: { hash: '' },
     history: { replaceState() {} },
     URLSearchParams,
+    setTimeout() {},
+    clearTimeout() {},
   };
   runInNewContext(script, context);
   return context.__probe as Probe;

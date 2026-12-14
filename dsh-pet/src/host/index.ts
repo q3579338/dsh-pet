@@ -246,7 +246,8 @@ export function apply(ctx: any): void {
               : undefined;
           },
           stream: (model, request, signal) => voiceAi.voiceStream!(model, request, signal),
-          prepare: (active) => voiceAi.prepareVoice?.(active) ?? Promise.resolve(),
+          prepare: (active, prompt, onAccountChange, speed) =>
+            voiceAi.prepareVoice?.(active, prompt, onAccountChange, speed) ?? Promise.resolve(),
           dictation: (partial, signal, source) =>
             source === 'codex'
               ? createStreamingDictation(partial, signal)

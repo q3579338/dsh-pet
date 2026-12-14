@@ -1,11 +1,11 @@
 /**
- * 语音服务：校验输入、解析音色、串行排队、查缓存、调实现，把结果收敛成「文件路径或失败原因」。
+ * 语音服务：校验输入、解析音色、有界排队、查缓存、调实现，把结果收敛成「文件路径或失败原因」。
  *
- * 队列放在这里而不是路由里：并发上限是资源约束，与 HTTP 无关。串行保证同一时刻只有一条
- * 上游连接，也保证先点先响——并发合成会让顺序不可预测。
+ * 普通播报串行。持续语音可以借用第二个合成位置，客户端按句子的原顺序播放。
  * 不负责把音频交给客户端：那是路由与 bridge 的事。
  * @module dsh-pet/src/host/voice/speak
  */
+import { randomUUID } from 'node:crypto';
 import { rename, rm, stat, writeFile } from 'node:fs/promises';
 import { FORMAT_INFO, cacheKey, cachePath, ensureCacheDir, pruneCache } from './cache.ts';
 import { listCatalog, resolveVoice } from './registry.ts';
@@ -147,13 +147,13 @@ function withTimeout<T>(task: Promise<T>, timeoutMs: number, signal?: AbortSigna
 }
 
 /**
- * 先写 `<target>.part` 再改名：`target` 一旦出现就是完整文件。
+ * 先写独立的临时文件再改名：`target` 一旦出现就是完整文件。
  *
  * 不这样做的话，写盘中途失败会留下非空半截文件，而缓存命中只判「文件存在且非空」，
  * 那半截音频会被当成有效结果一直命中。
  */
 async function writeAtomically(target: string, bytes: Uint8Array): Promise<void> {
-  const staging = `${target}.part`;
+  const staging = `${target}.${randomUUID()}.part`;
   try {
     await writeFile(staging, bytes);
     await rename(staging, target);
@@ -161,6 +161,55 @@ async function writeAtomically(target: string, bytes: Uint8Array): Promise<void>
     await rm(staging, { force: true }).catch(() => undefined);
     throw error;
   }
+}
+
+/** 下一段等最先释放的合成位置。只有普通播报之间必须互相等候。 */
+function createSpeechQueue() {
+  const pending: { live: boolean; start(): void }[] = [];
+  let running = 0;
+  let ordinaryRunning = false;
+
+  function dispatch(): void {
+    while (running < 2) {
+      const index = pending.findIndex((request) => request.live || !ordinaryRunning);
+      if (index < 0) return;
+      const [request] = pending.splice(index, 1);
+      running++;
+      if (!request.live) ordinaryRunning = true;
+      request.start();
+    }
+  }
+
+  return {
+    get full() {
+      return running + pending.length >= MAX_QUEUE;
+    },
+    enqueue(live: boolean, signal: AbortSignal, task: () => Promise<void>): Promise<void> {
+      return new Promise<void>((resolve, reject) => {
+        const cancel = (): void => {
+          const index = pending.indexOf(request);
+          if (index >= 0) pending.splice(index, 1);
+          resolve();
+        };
+        const request = {
+          live,
+          start() {
+            signal.removeEventListener('abort', cancel);
+            void task()
+              .finally(() => {
+                running--;
+                if (!live) ordinaryRunning = false;
+                dispatch();
+              })
+              .then(resolve, reject);
+          },
+        };
+        pending.push(request);
+        signal.addEventListener('abort', cancel, { once: true });
+        dispatch();
+      });
+    },
+  };
 }
 
 /** 造语音服务。 */
@@ -173,6 +222,8 @@ export function createVoiceService(options: {
   configuredVoice?: () => string | undefined;
   /** 容许的最长排队时间（ms）；缺省 {@link STALE_WAIT_MS}，测试用它把丢弃分支逼出来。 */
   staleWaitMs?: number;
+  /** 缓存清理独立于音频交付，测试可模拟繁忙的磁盘。 */
+  prune?: typeof pruneCache;
 }): VoiceService {
   const { userRoot, log, configuredVoice } = options;
   type Job = {
@@ -204,23 +255,27 @@ export function createVoiceService(options: {
       void job.promise.then(finish);
     });
   const staleWaitMs = options.staleWaitMs ?? STALE_WAIT_MS;
-  /** 已占用的队列名额（含正在跑的那个）。 */
-  let queueUsed = 0;
-  /** 串行链：上一件事收尾（成功或失败）后才轮到下一件。 */
-  let chain: Promise<void> = Promise.resolve();
+  const synthesisQueue = createSpeechQueue();
+  const prune = options.prune ?? pruneCache;
+  let cleaning = false;
+  let cleanAgain = false;
 
-  /** 把一次合成排进串行链；无论成败都释放名额。 */
-  function enqueue(task: () => Promise<void>): Promise<void> {
-    queueUsed += 1;
-    const run = chain.then(task, task);
-    // 链本身不能带拒绝，否则后续任务会继承同一个失败；拒绝只交给本次的调用方
-    chain = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run.finally(() => {
-      queueUsed -= 1;
-    });
+  /** 逐文件统计可能比短句收尾还久。多段同时落盘时只补扫一次，避免并发重复遍历。 */
+  async function cleanCache(dir: string): Promise<void> {
+    if (cleaning) {
+      cleanAgain = true;
+      return;
+    }
+    cleaning = true;
+    do {
+      cleanAgain = false;
+      try {
+        await prune(dir);
+      } catch {
+        // 音频已经原子落盘，清理失败留给下一次写入处理。
+      }
+    } while (cleanAgain);
+    cleaning = false;
   }
 
   /** 缓存命中返回文件路径；不存在或空文件返回 undefined。 */
@@ -262,20 +317,23 @@ export function createVoiceService(options: {
     call: Extract<PreparedCall, { ok: true }>,
     signal: AbortSignal,
     hub: SpeechStreamHub,
+    live: boolean,
   ): Promise<SpeakResult> {
     const { text, rate, resolved, target } = call;
     const { provider, voice } = resolved;
     const queue = { dropped: false };
     const queuedMs = Date.now();
-    const startedMs = queuedMs;
+    let startedMs = queuedMs;
     try {
-      await enqueue(async () => {
+      await synthesisQueue.enqueue(live && !!provider.stream, signal, async () => {
         if (signal.aborted) return;
-        if (isQueueStale(queuedMs, Date.now(), staleWaitMs)) {
+        startedMs = Date.now();
+        if (isQueueStale(queuedMs, startedMs, staleWaitMs)) {
           queue.dropped = true;
           return;
         }
         const dir = await ensureCacheDir(userRoot);
+        if (signal.aborted) return;
         const timeoutMs = provider.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS;
         // signal 让实现能提前收手；withTimeout 兜住「它根本不理这个 signal」的情况
         const input = {
@@ -293,7 +351,8 @@ export function createVoiceService(options: {
               if (first && chunk.length) {
                 first = false;
                 log?.info?.(
-                  `[dsh-pet] voice stream: first-byte chars=${text.length} voice=${resolved.limitedId} ms=${Date.now() - startedMs}`,
+                  `[dsh-pet] voice stream: first-byte chars=${text.length} voice=${resolved.limitedId} ` +
+                    `ms=${Date.now() - queuedMs} queued=${startedMs - queuedMs}ms`,
                 );
               }
             }
@@ -309,7 +368,7 @@ export function createVoiceService(options: {
         if (bytes.length === 0) throw new Error('voice provider returned empty audio');
         await writeAtomically(target, bytes);
         // 淘汰放在成功之后：失败时不该为腾地方而删掉还能用的缓存
-        await pruneCache(dir);
+        void cleanCache(dir);
       });
     } catch (error) {
       if (signal.aborted) return cancelled();
@@ -338,6 +397,7 @@ export function createVoiceService(options: {
   async function jobFor(
     raw: unknown,
     signal?: AbortSignal,
+    live = false,
   ): Promise<{ result: SpeakResult } | { job: Job; contentType: string }> {
     if (signal?.aborted) return { result: cancelled() };
     const call = prepareCall(raw);
@@ -351,7 +411,7 @@ export function createVoiceService(options: {
     }
     const existing = inFlight.get(call.target);
     if (existing && !existing.abort.signal.aborted) return { job: existing, contentType: call.contentType };
-    if (queueUsed >= MAX_QUEUE) {
+    if (synthesisQueue.full) {
       log?.warn?.(
         `[dsh-pet] voice speak: queue full (max ${MAX_QUEUE}) chars=${call.text.length} ` +
           `voice=${call.resolved.limitedId}`,
@@ -366,7 +426,7 @@ export function createVoiceService(options: {
       promise: Promise.resolve(cancelled()),
       hub: new SpeechStreamHub(),
     };
-    job.promise = runSynthesis(call, abort.signal, job.hub).then((result) => {
+    job.promise = runSynthesis(call, abort.signal, job.hub, live).then((result) => {
       job.settled = true;
       job.hub.end(result.ok);
       if (inFlight.get(call.target) === job) inFlight.delete(call.target);
@@ -381,7 +441,7 @@ export function createVoiceService(options: {
     return 'result' in selected ? selected.result : joinJob(selected.job, signal);
   }
   async function stream(raw: unknown, signal?: AbortSignal): Promise<SpeechStreamResult> {
-    const selected = await jobFor(raw, signal);
+    const selected = await jobFor(raw, signal, true);
     if ('result' in selected) return selected.result;
     const { job } = selected;
     job.users++;

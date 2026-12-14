@@ -1,11 +1,17 @@
-/** 使用当前文字对话模型的连续语音，音色失败只中断这一句，保留文字和麦克风。 */
+/** 按当前来源使用自定义音色的连续语音，音色失败只中断这一句，保留文字和麦克风。 */
 import { ROUTE_SEGMENT } from '../../shared/constants.ts';
 import { toBase64 } from '../../shared/hear.ts';
 import { setLiveVoiceActive } from '../../shared/voice.ts';
 import { liveVoiceStyle, DEFAULT_LIVE_VOICE_STYLE } from '../../shared/live-voice-style.ts';
 import { createCustomSpeechOutput, type CustomSpeechQueue } from './custom-speech.ts';
 import { captureContinuousSpeech } from './continuous-microphone.ts';
-import type { ConversationEvent } from '../../shared/voice-conversation.ts';
+import {
+  acceptsVoiceEvent,
+  CODEX_VOICE_MODEL,
+  DEFAULT_CODEX_VOICE_SPEED,
+  CODEX_VOICE_LABEL,
+  type ConversationEvent,
+} from '../../shared/voice-conversation.ts';
 import type { LiveControlOptions, LiveData } from './live-voice-types.ts';
 
 /** 与原生控制器相同的生命周期，切换模型或重新开始时重新协商。 */
@@ -21,13 +27,19 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
     stopCapture?: () => void;
     speech?: CustomSpeechQueue;
     heartbeat?: ReturnType<typeof setInterval>;
+    connecting?: ReturnType<typeof setTimeout>;
     utterance: number;
+    stoppedThrough: number;
+    stopTurn?: () => void;
+    recognizedAt?: number;
+    segmentedAt?: number;
     sequence: number;
     send: Promise<void>;
     pending: number;
     chunks: Uint8Array[];
     firstTextAt?: number;
     speechEndAt?: number;
+    responseMs?: number;
     reported: boolean;
     speechFailed: boolean;
     model: string;
@@ -63,6 +75,7 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
     call = undefined;
     if (old) {
       old.abort.abort();
+      clearTimeout(old.connecting);
       clearInterval(old.heartbeat);
       old.stopCapture?.();
       old.speech?.dispose();
@@ -86,6 +99,7 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
     const current: Call = {
       abort: new AbortController(),
       utterance: 0,
+      stoppedThrough: 0,
       sequence: 0,
       send: Promise.resolve(),
       pending: 0,
@@ -95,6 +109,8 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
       model: '',
       source: options.source ?? 'workbuddy',
     };
+    const speed = current.source === 'codex' ? (options.speed?.() ?? DEFAULT_CODEX_VOICE_SPEED) : undefined;
+    const speedLabel = speed === 'fast' ? 'Fast' : '标准';
     call = current;
     setLiveVoiceActive(true);
     paint({
@@ -106,7 +122,7 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
     });
     const relevant = (): boolean => call === current && !current.abort.signal.aborted;
     const listening = (): string =>
-      `${current.source === 'codex' ? 'Codex' : 'WorkBuddy'} · ${current.model} · ${selection.name}，可以直接说话。`;
+      `${current.source === 'codex' ? 'Codex' : 'WorkBuddy'} · ${current.model === CODEX_VOICE_MODEL && current.source === 'codex' ? CODEX_VOICE_LABEL + ' · ' + speedLabel : current.model} · ${selection.name}，可以直接说话。`;
     const queue = (action: string, value: Record<string, unknown>, bytes = 0): void => {
       current.pending += bytes;
       if (current.pending > 160000) {
@@ -123,8 +139,18 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
           if (relevant()) stop('语音片段未能送达，请点击即时语音重新连接。');
         });
     };
-    const flush = (): void => {
-      if (!current.chunks.length) return;
+    current.stopTurn = () => {
+      current.stoppedThrough = current.utterance;
+      current.speech?.interrupt();
+      // 与音频包同队列发送，打断请求不会晚于下一轮的首包到达。
+      queue('interrupt', {});
+      paint({ message: '已停止这一句，麦克风仍在接收，可以继续说话。' });
+    };
+    const flush = (ending = false): void => {
+      if (!current.chunks.length) {
+        if (ending) queue('end', { utterance: current.utterance });
+        return;
+      }
       const size = current.chunks.reduce((n, chunk) => n + chunk.length, 0),
         bytes = new Uint8Array(size);
       let offset = 0;
@@ -133,7 +159,11 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
         offset += chunk.length;
       }
       current.chunks = [];
-      queue('audio', { utterance: current.utterance, sequence: current.sequence++, audio: toBase64(bytes) }, size);
+      queue(
+        ending ? 'end' : 'audio',
+        { utterance: current.utterance, sequence: current.sequence++, audio: toBase64(bytes) },
+        size,
+      );
     };
     try {
       const config = fetch(ROUTE_SEGMENT + '/config', { signal: current.abort.signal })
@@ -153,54 +183,93 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
           if (relevant()) stop('麦克风已断开，请连接后重试。');
         };
       });
-      const main = (await config)?.main;
-      const volume = typeof main?.voiceVolume === 'number' ? Math.min(1, Math.max(0, main.voiceVolume)) : 1;
-      current.speech = createCustomSpeechOutput({
-        voice: selection.synthesisVoice,
-        volume,
-        failure: () => {
-          if (!relevant()) return;
-          current.speechFailed = true;
-          paint({ message: selection.name + '这一句未能播放，文字已保留；可以继续说话重试。' });
+      current.connecting = setTimeout(() => {
+        if (relevant()) stop('连接语音超时，请检查网络后重试。');
+      }, 20000);
+      const starting = post(
+        'start',
+        {
+          petId: options.petId,
+          styleId: selection.id,
+          source: current.source,
+          model: options.model,
+          ...(speed ? { speed } : {}),
         },
-        phase: (phase) => {
-          if (!relevant() || current.speechFailed) return;
-          paint({
-            message:
-              phase === 'preparing'
-                ? selection.name + '正在准备声音…'
-                : phase === 'playing'
-                  ? selection.name + '正在说话，可以直接开口打断。'
-                  : listening(),
-          });
-          if (phase === 'playing' && !current.reported) {
-            current.reported = true;
-            document.dispatchEvent(
-              new CustomEvent('pet-custom-voice-play', {
-                detail: {
-                  voice: selection.synthesisVoice,
-                  model: current.model,
-                  fromTextMs: Date.now() - (current.firstTextAt ?? Date.now()),
-                  fromSpeechEndMs: Date.now() - (current.speechEndAt ?? Date.now()),
-                },
-              }),
-            );
-          }
-        },
+        current.abort.signal,
+      ).then((result) => {
+        if (typeof result.sessionId === 'string') current.sessionId = result.sessionId;
+        if (!relevant() && current.sessionId)
+          void post('stop', { sessionId: current.sessionId }, undefined, true).catch(() => {});
+        return result;
       });
-      const result = await post('start', { petId: options.petId, styleId: selection.id }, current.abort.signal);
-      if (typeof result.sessionId === 'string') current.sessionId = result.sessionId;
-      if (!relevant()) {
-        if (current.sessionId) void post('stop', { sessionId: current.sessionId }, undefined, true).catch(() => {});
-        return;
-      }
+      // 配置和模型同时连接，任一先失败都能释放麦克风。
+      const preparingVoice = config.then((data) => {
+        const main = data?.main;
+        if (!relevant()) return;
+        const volume = typeof main?.voiceVolume === 'number' ? Math.min(1, Math.max(0, main.voiceVolume)) : 1;
+        current.speech = createCustomSpeechOutput({
+          voice: selection.synthesisVoice,
+          volume,
+          failure: () => {
+            if (!relevant()) return;
+            current.speechFailed = true;
+            paint({ message: selection.name + '这一句未能播放，文字已保留；可以继续说话重试。' });
+          },
+          phase: (phase) => {
+            if (!relevant() || current.speechFailed) return;
+            if (phase === 'playing' && !current.reported && current.speechEndAt !== undefined)
+              current.responseMs = Math.max(0, Date.now() - current.speechEndAt);
+            paint({
+              message:
+                phase === 'preparing'
+                  ? selection.name + '正在准备声音…'
+                  : phase === 'playing'
+                    ? selection.name +
+                      '正在说话，可以开口打断。' +
+                      (current.responseMs === undefined
+                        ? ''
+                        : ' 本轮接话约 ' + (current.responseMs / 1000).toFixed(1) + ' 秒')
+                    : listening(),
+            });
+            if (phase === 'playing' && !current.reported) {
+              current.reported = true;
+              document.dispatchEvent(
+                new CustomEvent('pet-custom-voice-play', {
+                  detail: {
+                    voice: selection.synthesisVoice,
+                    model: current.model,
+                    ...(speed ? { speed } : {}),
+                    endpointMs: (current.segmentedAt ?? 0) - (current.speechEndAt ?? 0),
+                    recognitionMs: (current.recognizedAt ?? Date.now()) - (current.segmentedAt ?? Date.now()),
+                    firstTextMs: (current.firstTextAt ?? Date.now()) - (current.recognizedAt ?? Date.now()),
+                    fromTextMs: Date.now() - (current.firstTextAt ?? Date.now()),
+                    fromSpeechEndMs: current.responseMs ?? 0,
+                  },
+                }),
+              );
+            }
+          },
+        });
+      });
+      const [result] = await Promise.all([starting, preparingVoice]);
+      if (!relevant()) return;
       if (!current.sessionId || typeof result.model !== 'string') throw new Error('语音连接未能完成。');
+      if (
+        result.source !== current.source ||
+        (options.model && result.model !== options.model) ||
+        (current.source === 'codex' && result.model !== CODEX_VOICE_MODEL)
+      )
+        throw new Error('连接来源或语音模型已切换，请重新开始语音。');
+      if (speed && result.speed !== speed) throw new Error('当前语音服务未确认所选速度，请重新打开新版桌宠。');
       current.model = result.model;
-      current.source = typeof result.source === 'string' ? result.source : current.source;
       const response = await fetch(
         ROUTE_SEGMENT + '/voice/conversation/events?sessionId=' + encodeURIComponent(current.sessionId),
         { signal: current.abort.signal },
       );
+      if (!relevant()) {
+        await response.body?.cancel().catch(() => {});
+        return;
+      }
       if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('ndjson'))
         throw new Error('语音事件连接未能完成。');
       const readEvents = async (): Promise<void> => {
@@ -217,7 +286,10 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
             while ((end = pending.indexOf('\n')) >= 0 && relevant()) {
               const event = JSON.parse(pending.slice(0, end)) as ConversationEvent;
               pending = pending.slice(end + 1);
+              if (!acceptsVoiceEvent(event, current.utterance, current.stoppedThrough)) continue;
+              if (event.type === 'empty') paint({ user: '', message: '没听清，可以再说一遍。' });
               if (event.type === 'partial' || event.type === 'user') {
+                if (event.type === 'user') current.recognizedAt = Date.now();
                 paint({ user: event.text });
                 if (event.type === 'user')
                   document.dispatchEvent(
@@ -229,7 +301,10 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
                 current.firstTextAt = undefined;
                 current.reported = false;
                 current.speech?.begin();
-                paint({ pet: '', message: (current.source === 'codex' ? 'Codex' : 'WorkBuddy') + ' 正在回答…' });
+                paint({
+                  pet: '',
+                  message: (current.source === 'codex' ? 'GPT-6.3 · ' + speedLabel : 'WorkBuddy') + ' 正在回答…',
+                });
               }
               if (event.type === 'text') {
                 current.firstTextAt ??= Date.now();
@@ -267,6 +342,10 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
         begin: () => {
           if (!relevant()) return;
           current.utterance++;
+          current.responseMs = undefined;
+          current.recognizedAt = undefined;
+          current.speechEndAt = undefined;
+          current.segmentedAt = undefined;
           current.sequence = 0;
           current.chunks = [];
           current.speech?.interrupt();
@@ -276,15 +355,20 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
         chunk: (pcm) => {
           if (!relevant()) return;
           current.chunks.push(pcm);
-          if (current.chunks.length >= 2) flush();
+          // 首包立即送出，后续保持约 128ms 一包。尾包与识别结束合并。
+          if (!current.sequence || current.chunks.length >= 4) flush();
         },
-        end: () => {
+        end: (quietMs) => {
           if (!relevant()) return;
-          current.speechEndAt = Date.now() - 320;
+          current.segmentedAt = Date.now();
+          current.speechEndAt = current.segmentedAt - quietMs;
           document.dispatchEvent(new CustomEvent('pet-voice-speech-end', { detail: { at: current.speechEndAt } }));
-          flush();
-          queue('end', { utterance: current.utterance });
-          paint({ message: '正在识别最后几个字…' });
+          flush(true);
+          if (current.utterance > current.stoppedThrough) {
+            // 说完较长一段，刷新已空闲的合成连接。与识别、模型并行，只建连接不上传未确认文字。
+            current.speech?.prime?.();
+            paint({ message: '正在识别最后几个字…' });
+          }
         },
       });
       if (!relevant()) {
@@ -294,6 +378,7 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
       current.stream.getAudioTracks().forEach((track) => {
         track.enabled = true;
       });
+      clearTimeout(current.connecting);
       current.heartbeat = setInterval(() => {
         void post('touch', { sessionId: current.sessionId }, current.abort.signal)
           .then((value) => {
@@ -333,9 +418,7 @@ export function createWorkBuddyVoiceControl(options: LiveControlOptions): {
     interrupt() {
       const current = call;
       if (!current?.sessionId) return;
-      current.speech?.interrupt();
-      void post('interrupt', { sessionId: current.sessionId }, current.abort.signal).catch(() => {});
-      paint({ message: '已停止这一句，麦克风仍在接收，可以继续说话。' });
+      current.stopTurn?.();
     },
     dispose() {
       disposed = true;

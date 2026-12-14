@@ -131,6 +131,7 @@ describe('sprite/window-fit.js —— 窗口落位接线', () => {
     // 与 sendBounds 同一步：先把 pos 落到实际可达位，再上报
     sprite.pos = { x: fit.x + fit.offsetX, y: fit.y + fit.offsetY };
     sprite.reportWindow(fit);
+    sprite.reportWindow(fit);
     assert.deepEqual(
       sent,
       [
@@ -150,6 +151,18 @@ describe('sprite/window-fit.js —— 窗口落位接线', () => {
         ],
       ],
       '命中区与碰撞站场都读这一份，次序错了只会表现成点不中/撞不上',
+    );
+    sprite.throwState = { vx: 6, vy: 2 };
+    sprite.reportWindow(fit);
+    sprite.throwState = null;
+    sprite.reportWindow(fit);
+    assert.deepEqual(
+      sent.map((row) => row.slice(8, 10)),
+      [
+        [0, 0],
+        [6, 2],
+        [0, 0],
+      ],
     );
     delete win.petBridge;
   });

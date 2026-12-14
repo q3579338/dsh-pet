@@ -43,18 +43,19 @@ function numberField(id, label, value, onChange, opts) {
   }
   input.addEventListener('input', () => {
     const parsed = Number(input.value);
-    if (input.value === '' || !Number.isFinite(parsed)) return;
+    if (input.value === '' || !Number.isFinite(parsed) || (input.validity && !input.validity.valid)) return;
     onChange(parsed);
     markDirty(true);
   });
   return fieldRow(id, label, input, opts && opts.hint);
 }
 
-function selectField(id, label, value, options, onChange, hint) {
+function selectField(id, label, value, options, onChange, hint, onCreate) {
   const select = createSelect(options, value, (picked) => {
     onChange(picked);
     markDirty(true);
   });
+  if (onCreate) onCreate(select);
   select.root.id = id;
   const labelId = id + '-label';
   select.root.firstElementChild.setAttribute('aria-labelledby', labelId);

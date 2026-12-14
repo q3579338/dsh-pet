@@ -134,9 +134,9 @@ test('首句持续出字也有固定等待上限，不被每个新增字反复�
   });
   queue.begin();
   queue.append('我来帮你看看这个问题应该如何处理');
-  t.mock.timers.tick(200);
+  t.mock.timers.tick(100);
   queue.append('得更顺畅');
-  t.mock.timers.tick(200);
+  t.mock.timers.tick(60);
   await tick();
   assert.deepEqual(requested, ['我来帮你看看这个问题应该如何处理得更顺畅']);
   queue.begin();
@@ -146,6 +146,62 @@ test('首句持续出字也有固定等待上限，不被每个新增字反复�
   await tick();
   assert.equal(requested.length, 1);
   queue.dispose();
+});
+
+test('四字首句等到明确句尾就立即合成，迟到的正文与最终字幕各读一次', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const requested: string[] = [];
+  const queue = createCustomSpeechQueue({
+    failure: () => assert.fail(),
+    sink: {
+      synthesize: async (text) => {
+        requested.push(text);
+        return new Blob([text]);
+      },
+      play: async () => {},
+    },
+  });
+  try {
+    queue.begin();
+    queue.append('当然可以');
+    assert.deepEqual(requested, []);
+    queue.append('！');
+    assert.deepEqual(requested, ['当然可以！']);
+    t.mock.timers.tick(160);
+    queue.append('我陪你慢慢来。');
+    queue.finish('当然可以！我陪你慢慢来。');
+    await tick();
+    assert.deepEqual(requested, ['当然可以！', '我陪你慢慢来。']);
+  } finally {
+    queue.dispose();
+  }
+});
+
+test('首句截止到达时正在生成的年份不拆开朗读', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const requested: string[] = [];
+  const queue = createCustomSpeechQueue({
+    failure: () => assert.fail(),
+    sink: {
+      synthesize: async (text) => {
+        requested.push(text);
+        return new Blob([text]);
+      },
+      play: async () => {},
+    },
+  });
+  try {
+    queue.begin();
+    queue.append('屏幕上现在显示的今天日期是202');
+    t.mock.timers.tick(160);
+    assert.deepEqual(requested, []);
+    queue.append('6年11月18日。');
+    queue.finish();
+    await tick();
+    assert.deepEqual(requested, ['屏幕上现在显示的今天日期是2026年11月18日。']);
+  } finally {
+    queue.dispose();
+  }
 });
 
 test('首句在整轮结束前播放；最多预取两段，并按原顺序完整读完', async () => {

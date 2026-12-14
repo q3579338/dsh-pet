@@ -42,6 +42,10 @@ dsh-pet/runtime/electron-helper/shared-core.js
 
 # ── dsh-pet 桌宠应用打包产物（electron-builder 输出，`node scripts/dist.mjs` 可重生）──
 dsh-pet/dist-app/
+dsh-pet/assets/pet-bundled/*
+!dsh-pet/assets/pet-bundled/maixiaowen-v1.zip
+!dsh-pet/assets/pet-bundled/yellow-chick-v1.zip
+!dsh-pet/assets/pet-bundled/dalmatian-v1.zip
 
 # ── IDE / 编辑器 ──
 .idea/

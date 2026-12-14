@@ -20,18 +20,46 @@ export interface CustomSpeechQueue {
   prime?(): void;
 }
 
-/** 分句保持 Unicode 字符完整；首句采用较短边界，后续段扩大以减少在线合成次数。 */
-function boundary(text: string, first: boolean, final: boolean): number {
-  let end = 0;
+const SHORT_WAIT_MS = 160;
+
+/** 只在明确停顿时提前交付短句，不把正在生成的数字、英文单词或代理对切成两段。 */
+function boundary(text: string, first: boolean, due: boolean, final: boolean): number {
+  let end = 0,
+    letters = 0,
+    complete = 0;
   const limit = first ? 48 : 96;
   for (const char of text) {
-    if (end + char.length > limit) return end;
+    if (end + char.length > limit) {
+      if (/[a-zA-Z0-9.,:/-]/u.test(char)) {
+        const token = /[a-zA-Z0-9.,:/-]+$/u.exec(text.slice(0, end));
+        if (token?.index) return token.index;
+      }
+      return end;
+    }
     end += char.length;
-    const sentence = /[。！？!?；;\n]/u.test(char);
-    if (sentence && end >= (first ? 8 : 24)) return end;
-    if (/[，,、]/u.test(char) && end >= (first ? 12 : 24)) return end;
+    if (/[\p{L}\p{N}]/u.test(char)) letters++;
+    if (/[。！？!?；;\n]/u.test(char)) {
+      // 明确的句尾能让四字回答直接开口，短问候仍等后文一起念。
+      const firstMin = due || /[。！？!?]/u.test(char) ? 4 : 5;
+      if (first ? letters >= firstMin : end >= 24) return end;
+      if (letters >= 4) complete = end;
+    }
+    if (first && due && char === '，' && letters >= 6 && !/\d/u.test(text[end - 2])) return end;
+    if (/[，,、]/u.test(char) && end >= (first ? 12 : 24)) {
+      if (char === ',' && /\d/u.test(text[end - 2]) && (end === text.length || /\d/u.test(text[end]))) continue;
+      return end;
+    }
   }
-  return final ? end : 0;
+  if (final) return end;
+  if (!due) return 0;
+  if (complete) return complete;
+  if (end < (first ? 16 : 40) || /(?:[a-zA-Z]-?|\p{N}[.,:/-]?|[\uD800-\uDBFF])$/u.test(text)) return 0;
+  return end;
+}
+
+/** 未交给播放器的预取流，即使在取消请求后才返回，也必须主动归还。 */
+function discard(audio?: SpeechAudio): void {
+  if (audio instanceof Response && !audio.bodyUsed && !audio.body?.locked) void audio.body?.cancel().catch(() => {});
 }
 
 /** 字幕流抵达就准备首句，声音严格按顺序播放，完整句结束前不等待整轮生成。 */
@@ -40,31 +68,34 @@ export function createCustomSpeechQueue(options: {
   phase?(phase: CustomSpeechPhase): void;
   failure(): void;
 }): CustomSpeechQueue {
-  type Ready = { ok: true; audio: SpeechAudio } | { ok: false };
-  type Job = { text: string; ready?: Promise<Ready> };
+  type Job = { text: string; end: number; abort?: AbortController; audio?: SpeechAudio; failed?: boolean };
   type Turn = {
-    abort: AbortController;
     received: string;
     sent: number;
+    committed: number;
     buffer: string;
     first: boolean;
     final: boolean;
     jobs: Job[];
-    pending: number;
     playing: boolean;
     firstDue: boolean;
     timer?: ReturnType<typeof setTimeout>;
   };
   let current: Turn | undefined;
   let disposed = false;
-  const valid = (turn: Turn): boolean => current === turn && !turn.abort.signal.aborted && !disposed;
+  const valid = (turn: Turn): boolean => current === turn && !disposed;
+  const cancelFrom = (turn: Turn, index: number): void => {
+    for (const job of turn.jobs.splice(index)) {
+      job.abort?.abort();
+      discard(job.audio);
+    }
+  };
   const interrupt = (): void => {
     const old = current;
     current = undefined;
     if (old) {
       clearTimeout(old.timer);
-      old.abort.abort();
-      old.jobs = [];
+      cancelFrom(old, 0);
       old.buffer = '';
     }
   };
@@ -74,79 +105,107 @@ export function createCustomSpeechQueue(options: {
       options.failure();
     }
   };
-  const prepare = (turn: Turn): void => {
-    for (const job of turn.jobs.slice(0, 2)) {
-      if (!valid(turn) || turn.pending >= 2) break;
-      if (job.ready) continue;
-      turn.pending++;
-      job.ready = options.sink
-        .synthesize(job.text, turn.abort.signal)
-        .then(
-          (audio) => ({ ok: true, audio }) as Ready,
-          () => ({ ok: false }) as Ready,
-        )
-        .finally(() => {
-          turn.pending--;
-          if (valid(turn)) prepare(turn);
-        });
-    }
-  };
-  const play = async (turn: Turn): Promise<void> => {
-    if (turn.playing || !valid(turn)) return;
-    turn.playing = true;
+  const prepare = async (turn: Turn, job: Job, signal: AbortSignal): Promise<void> => {
     try {
-      while (valid(turn) && turn.jobs.length) {
-        prepare(turn);
-        const job = turn.jobs[0];
-        const result = await job.ready;
-        if (!valid(turn)) return;
-        if (!result?.ok) {
-          fail(turn);
-          return;
-        }
-        await options.sink.play(result.audio, turn.abort.signal, () => {
-          if (valid(turn)) options.phase?.('playing');
-        });
-        if (!valid(turn)) return;
-        turn.jobs.shift();
-        prepare(turn);
-      }
-      if (valid(turn) && turn.final && !turn.buffer) options.phase?.('idle');
+      const audio = await options.sink.synthesize(job.text, signal);
+      if (signal.aborted) return discard(audio);
+      job.audio = audio;
+    } catch {
+      if (signal.aborted) return;
+      job.failed = true;
+    }
+    if (turn.jobs[0] === job) advance(turn);
+  };
+  const play = async (turn: Turn, job: Job, audio: SpeechAudio): Promise<void> => {
+    turn.playing = true;
+    turn.committed = job.end;
+    try {
+      await options.sink.play(audio, job.abort!.signal, () => {
+        if (valid(turn) && turn.jobs[0] === job) options.phase?.('playing');
+      });
     } catch {
       fail(turn);
-    } finally {
-      turn.playing = false;
+      return;
     }
-  };
-  const flush = (turn: Turn, final = false): void => {
     if (!valid(turn)) return;
+    turn.playing = false;
+    turn.jobs.shift();
+    advance(turn);
+  };
+  // 只准备队首两段。预取先完成时不能越过队首，已撤回的合成也不能阻塞新正文。
+  const advance = (turn: Turn): void => {
+    if (!valid(turn)) return;
+    const head = turn.jobs[0];
+    if (!head) {
+      if (turn.final) options.phase?.('idle');
+      return;
+    }
+    if (head.failed) return fail(turn);
+    for (const job of turn.jobs.slice(0, 2)) {
+      if (!valid(turn)) return;
+      if (job.abort) continue;
+      job.abort = new AbortController();
+      void prepare(turn, job, job.abort.signal);
+    }
+    if (!turn.playing && head.audio) void play(turn, head, head.audio);
+  };
+  const flush = (turn: Turn, paused = false): void => {
+    if (!valid(turn)) return;
+    const before = turn.sent;
     for (;;) {
-      const end = boundary(turn.buffer, turn.first, final);
+      const end = boundary(turn.buffer, turn.first, turn.first ? turn.firstDue : paused, turn.final);
       if (!end) break;
+      paused = false;
       const part = turn.buffer.slice(0, end);
       turn.buffer = turn.buffer.slice(end);
       turn.sent += end;
       if (!/[\p{L}\p{N}]/u.test(part)) continue;
       turn.first = false;
-      turn.jobs.push({ text: part.trim() });
-      if (!turn.playing) options.phase?.('preparing');
+      // 6000 字符上限也可能恰好落在代理对中间。
+      turn.jobs.push({ text: part.trim().replace(/[\uD800-\uDBFF]$/u, ''), end: turn.sent });
+      if (turn.jobs.length === 1) options.phase?.('preparing');
     }
-    prepare(turn);
-    void play(turn);
+    if (before !== turn.sent || turn.final) advance(turn);
+  };
+  // 终稿可以撤回尚未播放的重复预取。已经交给播放器的正文不可逆，允许修订停顿标点。
+  const confirm = (turn: Turn, text: string): void => {
+    let end = turn.committed;
+    let keep = turn.playing ? 1 : 0;
+    const spoken = turn.received.slice(0, end);
+    if (!text.startsWith(spoken)) {
+      const pause = /[\s，。！？!?；;]/u;
+      end = 0;
+      for (const char of spoken) {
+        if (pause.test(char)) continue;
+        while (end < text.length && pause.test(text[end])) end++;
+        if (!text.startsWith(char, end)) return;
+        end += char.length;
+      }
+      while (end < text.length && pause.test(text[end])) end++;
+    } else {
+      for (; keep < turn.jobs.length; keep++) {
+        const next = turn.jobs[keep].end;
+        if (!text.startsWith(turn.received.slice(end, next), end)) break;
+        end = next;
+      }
+    }
+    cancelFrom(turn, keep);
+    turn.sent = end;
+    turn.first = end === 0;
+    turn.buffer = text.slice(end);
   };
   return {
     begin() {
       interrupt();
       if (!disposed)
         current = {
-          abort: new AbortController(),
           received: '',
           sent: 0,
+          committed: 0,
           buffer: '',
           first: true,
           final: false,
           jobs: [],
-          pending: 0,
           playing: false,
           firstDue: false,
         };
@@ -155,40 +214,35 @@ export function createCustomSpeechQueue(options: {
       const turn = current;
       if (!turn || !valid(turn) || turn.final) return;
       const part = text.slice(0, 6000 - turn.received.length);
+      if (!part) return;
       turn.received += part;
       turn.buffer += part;
-      const wasFirst = turn.first;
-      if (!wasFirst) {
-        clearTimeout(turn.timer);
-        turn.timer = undefined;
-      }
+      const before = turn.sent;
       flush(turn);
-      // 保留首个截止时间，但不把两三个字的问候切成一段；长句凑够连贯正文才提前交付。
-      if (turn.first && turn.firstDue && turn.buffer.length >= 16) flush(turn, true);
-      if (wasFirst && !turn.first) {
+      if (turn.sent !== before) {
         clearTimeout(turn.timer);
         turn.timer = undefined;
       }
-      if (turn.buffer && (!turn.first || (!turn.timer && !turn.firstDue)))
-        turn.timer = setTimeout(
-          () => {
-            turn.timer = undefined;
-            if (turn.first) turn.firstDue = true;
-            if (valid(turn) && turn.buffer.length >= (turn.first ? 16 : 40)) flush(turn, true);
-          },
-          turn.first ? 400 : 650,
-        );
+      if (!valid(turn) || !turn.buffer || turn.timer || (turn.first && turn.firstDue)) return;
+      const short = turn.first || /[。！？!?；;\n]/u.test(turn.buffer);
+      if (!short && turn.buffer.length < 40) return;
+      turn.timer = setTimeout(
+        () => {
+          turn.timer = undefined;
+          if (!valid(turn) || turn.final) return;
+          if (turn.first) turn.firstDue = true;
+          flush(turn, true);
+        },
+        short ? SHORT_WAIT_MS : 650,
+      );
     },
     finish(fullText) {
       const turn = current;
       if (!turn || !valid(turn) || turn.final) return;
       clearTimeout(turn.timer);
-      if (fullText && fullText.slice(0, turn.sent) === turn.received.slice(0, turn.sent)) {
-        turn.received = fullText.slice(0, 6000);
-        turn.buffer = turn.received.slice(turn.sent);
-      }
+      if (fullText && fullText !== turn.received) confirm(turn, fullText.slice(0, 6000));
       turn.final = true;
-      flush(turn, true);
+      flush(turn);
     },
     interrupt,
     busy() {
@@ -234,8 +288,10 @@ export function createCustomSpeechOutput(options: {
           body: JSON.stringify({ voice: options.voice, text }),
           signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
         });
-        if (!response.ok || !(response.headers.get('content-type') ?? '').includes('audio'))
+        if (!response.ok || !(response.headers.get('content-type') ?? '').includes('audio')) {
+          discard(response);
           throw new Error('Selected voice unavailable');
+        }
         return streaming ? response : response.blob();
       },
       play(audio, signal, started) {
@@ -246,6 +302,10 @@ export function createCustomSpeechOutput(options: {
   return {
     ...queue,
     prime,
+    begin() {
+      prime();
+      queue.begin();
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

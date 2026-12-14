@@ -3,13 +3,15 @@
  *
  * 只碰 video 元素与自己的内部状态；React 状态（anim / once / seq / 气泡 / 朝向）不在本模块里改，
  * 需要改的地方以 {@link EndedCue} / {@link FreezeCue} 的形式返回，由组件执行。
- * 必须始终成立：同一时刻只有一个 pending 换源（世代号丢弃迟到的加载），且回执先于任何 return 上报。
+ * 同一时刻只有一个 pending 换源，迟到的加载结果不会改动新的换源。
  * @module dsh-pet/src/client/pet/animation/animation
  */
 import { isEventAnim } from '../../../shared/pickers.ts';
 import { decideEndedCue, type EndedCue, type FreezeCue } from './cues.ts';
 import type { ReportableStatus } from '../../../shared/playback.ts';
 import type { Animations } from '../../../shared/types.ts';
+import { releaseVideo, startDecodedVideo } from '../../../shared/video-start.ts';
+import type { PetOutfit } from '../../../shared/wardrobe.ts';
 import type { WorkStatusSnapshot } from '../../../shared/work-status.ts';
 import { createAssetLoader, type AssetLoader } from './asset-loader.ts';
 import { animationAssetUrl } from './assets.ts';
@@ -31,11 +33,11 @@ const ASSET_FETCH_TIMEOUT_MS = 10_000;
 /** 日志时间戳：与其余宠物日志同一格式，便于对照同一次事件。 */
 const stamp = (petId: string): string => new Date().toTimeString().slice(0, 8) + ' pet=' + petId;
 
-/** 挂起的换源：世代号用于丢弃迟到的加载结果。 */
 interface PendingSwap {
-  anim: string;
+  url: string;
   once: boolean;
-  gen: number;
+  playbackId: string | null;
+  cleanup?: () => void;
 }
 
 /** 动画链的依赖：全部用取值函数，避免捕获渲染期的快照。 */
@@ -45,7 +47,7 @@ export interface OwnAnimationDeps {
   /** A/B 双缓冲的 B 元素。 */
   videoB: () => HTMLVideoElement | null;
   /** 该宠物的成品配置：素材根、id 与动画池都从它取。 */
-  cfg: () => { id: string; assetRoot?: string; animations: Animations };
+  cfg: () => { id: string; assetRoot?: string; animations: Animations; outfit?: PetOutfit };
   /** 当前动画名。 */
   currentAnim: () => string;
   /** 工作状态叶子；未启用联动时为空。 */
@@ -109,8 +111,7 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
   let front = 0;
   /** 挂起的换源；`null` = 没有换源在等首帧。 */
   let pending: PendingSwap | null = null;
-  /** 换源世代号，只增不减。 */
-  let gen = 0;
+  let active: PendingSwap | null = null;
   /** 待消费的点播地址，一次性取走。 */
   let cueUrl: string | null = null;
   /** 正在播的点播编号。 */
@@ -120,7 +121,7 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
     keepChatAnimation(
       chatHold,
       deps.currentAnim(),
-      playing,
+      pending?.playbackId ?? playing,
       deps.chatBubbleVisible?.() === true,
       deps.now?.() ?? Date.now(),
     );
@@ -137,10 +138,24 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
 
   const frontVideo = (): HTMLVideoElement | null => elementOf(front);
 
-  /** 上报并清掉「正在播」的编号；`keep` 为真时不清（同一编号继续播）。 */
+  /** 上报并清掉匹配的「正在播」编号。 */
   const reportOnce = (playbackId: string, status: ReportableStatus, reason?: string): void => {
     if (playing === playbackId) playing = null;
     deps.report(playbackId, status, reason);
+  };
+
+  const releaseSlot = (index: number): void => {
+    const slot = slotOf(index);
+    const previous = blobUrl[slot];
+    blobUrl[slot] = null;
+    releaseVideo(elementOf(index));
+    if (previous !== null) loader.release(previous);
+  };
+
+  const clearPending = (): void => {
+    const swap = pending;
+    pending = null;
+    swap?.cleanup?.();
   };
 
   const switchTo = (next: string, nextOnce: boolean, cuePlaybackId: string | null): void => {
@@ -153,100 +168,113 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
     const cfg = deps.cfg();
     const url = cueUrl;
     cueUrl = null;
-    if (next === '') return;
-    if (pending !== null && pending.anim === next && pending.once === nextOnce) {
-      // 防重命中仍要让点播有回执，避免调用方干等超时。
-      if (cuePlaybackId !== null) {
-        playing = cuePlaybackId;
-        deps.report(cuePlaybackId, 'playing');
-      }
-      return;
-    }
-    if (isEventAnim(cfg.animations.events, next)) {
-      console.log('[dsh-pet] ' + stamp(cfg.id) + ' switch ' + next + ' once=' + nextOnce);
-    }
-    const swapGen = (gen += 1);
-    pending = { anim: next, once: nextOnce, gen: swapGen };
-    const targetIndex = front === 0 ? 1 : 0;
-    const el = elementOf(targetIndex);
-    if (el === null) return;
-    el.loop = !nextOnce;
-    el.muted = true;
-    el.autoplay = true;
-    el.playsInline = true;
-    el.onended = nextOnce ? (event: Event) => deps.onEnded(handleEnded(event)) : null;
-    // 元素级解码失败只补一条回执，不改播放控制；换源时与 onended 一起清掉。
-    el.onerror = cuePlaybackId === null ? null : () => reportOnce(cuePlaybackId, 'failed', REASON_DECODE);
-    // fetch + blob 一次拿全文件，绕开 video 流式加载在 DSH WebServer 上偶发的 stalled。
+    if (!mounted || next === '') return;
     const assetUrl = animationAssetUrl({
-      cueUrl: url,
+      cueUrl: url ?? (pending?.url === next || active?.url === next ? next : null),
       assetRoot: cfg.assetRoot ?? '',
       id: cfg.id,
       anim: next,
       ext: thumbExt(),
+      outfit: cfg.outfit,
     });
-    loader.load(assetUrl, {
-      onObjectUrl: (objectUrl) => {
-        if (!mounted) {
-          loader.release(objectUrl); // 已卸载：不留无人回收的地址。
-          return;
-        }
-        if (pending?.gen !== swapGen) {
-          loader.release(objectUrl); // 已被更新的切换覆盖：本次加载作废。
-          return;
-        }
-        const slot = slotOf(targetIndex);
-        const previous = blobUrl[slot];
-        if (previous !== null) loader.release(previous);
-        blobUrl[slot] = objectUrl;
-        el.src = objectUrl;
-        el.load();
-      },
-      onError: (error) => {
-        if (!mounted) return; // 卸载后的 abort：静默。
-        if (pending?.gen !== swapGen) return; // 已被更新的切换覆盖。
-        pending = null; // 释放挂起的换源，避免后续点击困在防重循环里。
-        if (cuePlaybackId !== null) reportOnce(cuePlaybackId, 'failed', REASON_ASSET_LOAD);
-        console.warn(
-          '[dsh-pet] 素材加载失败 pet=' +
-            cfg.id +
-            ' anim=' +
-            next +
-            '：' +
-            (error instanceof Error ? error.message : String(error)) +
-            '（已释放本次切换）',
-        );
-      },
-    });
+    if (pending?.url === assetUrl && pending.once === nextOnce) {
+      if (cuePlaybackId !== null && pending.playbackId !== cuePlaybackId) {
+        if (pending.playbackId !== null) deps.report(pending.playbackId, 'cancelled', REASON_SUPERSEDED);
+        pending.playbackId = cuePlaybackId;
+      }
+      return;
+    }
+    if (pending !== null) {
+      const previous = pending.playbackId;
+      clearPending();
+      loader.abortAll();
+      releaseSlot(1 - front);
+      if (previous !== null && previous !== cuePlaybackId) deps.report(previous, 'cancelled', REASON_SUPERSEDED);
+    }
+    if (isEventAnim(cfg.animations.events, next)) {
+      console.log('[dsh-pet] ' + stamp(cfg.id) + ' switch ' + next + ' once=' + nextOnce);
+    }
+    const targetIndex = front === 0 ? 1 : 0;
+    const el = elementOf(targetIndex);
+    if (el === null) {
+      if (cuePlaybackId !== null) deps.report(cuePlaybackId, 'failed', REASON_ASSET_LOAD);
+      return;
+    }
+    const swap: PendingSwap = { url: assetUrl, once: nextOnce, playbackId: cuePlaybackId };
+    pending = swap;
+    el.loop = !nextOnce;
+    el.muted = true;
+    el.autoplay = false;
+    el.preload = 'auto';
+    el.playsInline = true;
+    const slot = slotOf(targetIndex);
+    const fail = (reason: string, error: unknown): void => {
+      if (pending !== swap) return;
+      clearPending();
+      releaseSlot(targetIndex);
+      chatHold = null;
+      if (swap.playbackId !== null) deps.report(swap.playbackId, 'failed', reason);
+      console.warn('[dsh-pet] 素材加载失败 pet=' + cfg.id + ' anim=' + next + '：' + String(error));
+    };
+    const onDecodeError = (): void => fail(REASON_DECODE, 'video error');
     const onReady = (): void => {
-      el.removeEventListener('loadeddata', onReady);
-      if (pending?.gen !== swapGen) return;
+      if (pending !== swap) return;
+      clearPending();
+      const id = swap.playbackId;
       const outgoing = elementOf(front);
       el.classList.add('is-front');
       if (outgoing !== null && outgoing !== el) {
         outgoing.classList.remove('is-front');
         // 降级为背景的视频若继续播完，残留的 onended 会掐断当前前台动画：清 handler 并停播。
-        outgoing.onended = null;
-        outgoing.onerror = null;
-        outgoing.pause();
+        releaseSlot(front);
         // 被换下的点播若没播完，如实回 cancelled（补的是点击、拖拽这类非点播打断）。
-        if (playing !== null && playing !== cuePlaybackId) reportOnce(playing, 'cancelled', REASON_SUPERSEDED);
+        if (playing !== null && playing !== id) reportOnce(playing, 'cancelled', REASON_SUPERSEDED);
       }
-      front = front === 0 ? 1 : 0;
-      pending = null;
-      playing = cuePlaybackId;
+      front = targetIndex;
+      active = swap;
+      playing = id;
+      if (chatHold && chatHold.playbackId === id) chatHold = { ...chatHold, startedAt: deps.now?.() ?? Date.now() };
+      el.loop = !swap.once;
+      el.onended = swap.once ? (event: Event) => deps.onEnded(handleEnded(event)) : null;
+      el.onerror =
+        id === null
+          ? null
+          : () => {
+              if (active === swap && playing === id) reportOnce(id, 'failed', REASON_DECODE);
+            };
       el.style.transform = deps.facing() === 'right' ? 'scaleX(-1)' : '';
-      el.play()
-        .then(() => {
-          // 只有 play() 兑现才代表确实开始出画，loadeddata 只代表可解码。
-          if (cuePlaybackId !== null) deps.report(cuePlaybackId, 'playing');
-        })
-        .catch(() => {
-          if (cuePlaybackId !== null) reportOnce(cuePlaybackId, 'failed', REASON_PLAY_REJECTED);
-        });
+      if (id !== null) deps.report(id, 'playing');
       deps.onFrontReady(el);
     };
-    el.addEventListener('loadeddata', onReady);
+    // fetch + blob 一次拿全文件，绕开 video 流式加载在 DSH WebServer 上偶发的 stalled。
+    loader.load(assetUrl, {
+      onObjectUrl: (objectUrl) => {
+        if (pending !== swap) {
+          loader.release(objectUrl);
+          return;
+        }
+        blobUrl[slot] = objectUrl;
+        let cancelFrame: (() => void) | undefined;
+        const decoded = (): void => {
+          if (pending !== swap || cancelFrame || el.readyState < 2 || (el.currentSrc && el.currentSrc !== objectUrl))
+            return;
+          cancelFrame = startDecodedVideo(el, onReady, () => fail(REASON_PLAY_REJECTED, 'play rejected'));
+        };
+        // fetch 超时只覆盖取字节，解码/播放就绪也需要独立限时。
+        const timer = setTimeout(() => fail(REASON_DECODE, 'decode timeout'), ASSET_FETCH_TIMEOUT_MS);
+        swap.cleanup = () => {
+          clearTimeout(timer);
+          cancelFrame?.();
+          el.removeEventListener('loadeddata', decoded);
+          if (el.onerror === onDecodeError) el.onerror = null;
+        };
+        el.onerror = onDecodeError;
+        el.addEventListener('loadeddata', decoded);
+        el.src = objectUrl;
+        el.load();
+      },
+      onError: (error) => fail(REASON_ASSET_LOAD, error),
+    });
   };
 
   const handleEnded = (event?: Event): EndedCue => {
@@ -298,6 +326,10 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
     switchTo,
     handleEnded,
     stopLoopingFront: () => {
+      if (pending) {
+        pending.once = true;
+        return;
+      }
       const el = frontVideo();
       if (el === null) return;
       el.loop = false;
@@ -311,6 +343,13 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
       frozen = next;
       if (next) {
         chatHold = null;
+        if (pending) {
+          const id = pending.playbackId;
+          clearPending();
+          loader.abortAll();
+          releaseSlot(1 - front);
+          if (id && id !== playing) deps.report(id, 'cancelled', REASON_FROZEN);
+        }
         frontVideo()?.pause();
         // 冻结打断了正在播的点播：解冻不会接回来，所以是 cancelled 而不是暂停。
         if (playing !== null) reportOnce(playing, 'cancelled', REASON_FROZEN);
@@ -323,11 +362,11 @@ export function createOwnAnimation(deps: OwnAnimationDeps): OwnAnimation {
     playingPlayback: () => playing,
     dispose: () => {
       mounted = false;
+      clearPending();
+      active = null;
       loader.abortAll();
-      if (blobUrl.a !== null) loader.release(blobUrl.a);
-      if (blobUrl.b !== null) loader.release(blobUrl.b);
-      blobUrl.a = null;
-      blobUrl.b = null;
+      releaseSlot(0);
+      releaseSlot(1);
     },
   };
 }

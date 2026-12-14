@@ -4,6 +4,7 @@
  * 消息与轮在 ./view-message；这里只放「面板外壳」的交互，`confirm` 留在此处描述点击语义。
  * @module dsh-pet/src/client/chat/view-node
  */
+import { CODEX_VOICE_LABEL } from '../../shared/voice-conversation.ts';
 import { claimFileDragOver, claimFileDrop, markDropTarget, unmarkDropTarget } from '../file-drop.ts';
 import type { DragLike, DropTargetLike } from '../file-drop.ts';
 import type { Key } from './locales/index.ts';
@@ -281,6 +282,71 @@ export function composerNode(
         onCompositionStart: () => state.onDraftCompositionStart(),
         onCompositionEnd: () => state.onDraftCompositionEnd(),
       }),
+      live
+        ? h('div', {
+            className: 'pet-chat-voice-prefs',
+            role: 'group',
+            'aria-label': '语音聊天设置',
+            children: [
+              h('label', {
+                className: 'pet-chat-live-style pet-chat-live-mode',
+                children: [
+                  h('span', { children: '模式' }),
+                  h('select', {
+                    'aria-label': '语音聊天模式',
+                    title: `自定义语音是测试功能。Codex 使用 ${CODEX_VOICE_LABEL}，WorkBuddy 使用所选内置模型。结束当前通话后可切换。`,
+                    value: live.mode,
+                    disabled: live.active,
+                    onChange: (event: { target: { value: string } }) => live.chooseMode(event.target.value),
+                    children: [
+                      h('option', { value: 'natural', disabled: live.source !== 'codex', children: 'Codex 原声' }),
+                      h('option', { value: 'custom', children: '自定义语音（测试功能）' }),
+                    ],
+                  }),
+                ],
+              }),
+              live.mode === 'custom'
+                ? h('label', {
+                    className: 'pet-chat-live-style pet-chat-live-tone',
+                    children: [
+                      h('span', { children: '音色' }),
+                      h('select', {
+                        'aria-label': '语音聊天音色',
+                        title: '选择朗读音色，切换模式和速度时保留当前选择。',
+                        value: live.styleId,
+                        disabled: live.active,
+                        onChange: (event: { target: { value: string } }) => live.chooseStyle(event.target.value),
+                        children: LIVE_VOICE_STYLES.filter((style) => style.synthesisVoice).map((style) =>
+                          h('option', { key: style.id, value: style.id, children: style.name }),
+                        ),
+                      }),
+                    ],
+                  })
+                : null,
+
+              live.mode === 'custom' && live.source === 'codex'
+                ? h('label', {
+                    className: 'pet-chat-live-style pet-chat-live-speed' + (live.speed === 'fast' ? ' is-fast' : ''),
+                    children: [
+                      h('span', { children: '速度' }),
+                      h('select', {
+                        'aria-label': 'GPT-6.3 自定义语音速度',
+                        title:
+                          '只影响 Codex 自定义语音。Fast 通常消耗两倍账号额度，实际接话速度取决于网络、模型和音色合成。结束通话后可更改。',
+                        value: live.speed,
+                        disabled: live.active,
+                        onChange: (event: { target: { value: string } }) => live.chooseSpeed(event.target.value),
+                        children: [
+                          h('option', { value: 'fast', children: 'Fast · 约 2 倍用量' }),
+                          h('option', { value: 'standard', children: '标准 · 常规用量' }),
+                        ],
+                      }),
+                    ],
+                  })
+                : null,
+            ],
+          })
+        : null,
       h('div', {
         className: 'pet-chat-composer-bar',
         children: [
@@ -304,51 +370,20 @@ export function composerNode(
           }),
           h('span', { className: 'pet-chat-composer-spacer' }),
           live
-            ? h('label', {
-                className: 'pet-chat-live-style pet-chat-live-mode',
-                children: [
-                  h('span', { children: '语音模式' }),
-                  h('select', {
-                    'aria-label': '语音聊天模式',
-                    title:
-                      'Codex 原声直接播放；自定义音色跟随模型连接，选择 WorkBuddy 后使用其内置模型回答，再逐句朗读。结束当前通话后可切换。',
-                    value: live.mode,
-                    disabled: live.active,
-                    onChange: (event: { target: { value: string } }) => live.chooseMode(event.target.value),
-                    children: [
-                      h('option', { value: 'natural', disabled: live.source !== 'codex', children: 'Codex 原声' }),
-                      h('option', { value: 'custom', children: '自定义音色' }),
-                    ],
-                  }),
-                ],
-              })
-            : null,
-          live && live.mode === 'custom'
-            ? h('label', {
-                className: 'pet-chat-live-style pet-chat-live-tone',
-                children: [
-                  h('span', { children: '聊天音色' }),
-                  h('select', {
-                    'aria-label': '语音聊天音色',
-                    title: '选择实际朗读音色；本次窗口内保留，切换模式不会丢失所选音色。',
-                    value: live.styleId,
-                    disabled: live.active,
-                    onChange: (event: { target: { value: string } }) => live.chooseStyle(event.target.value),
-                    children: LIVE_VOICE_STYLES.filter((style) => style.synthesisVoice).map((style) =>
-                      h('option', { key: style.id, value: style.id, children: style.name }),
-                    ),
-                  }),
-                ],
-              })
-            : null,
-          live
             ? h('button', {
                 type: 'button',
                 className: 'pet-chat-tool pet-chat-live-button',
                 onClick: live.toggle,
-                disabled: !live.active && (state.busy || !state.petId),
+                disabled: !live.active && (state.busy || !state.petId || live.checkingSource),
                 'aria-pressed': String(live.active),
-                children: live.phase === 'connecting' ? '取消连接' : live.active ? '结束语音' : '语音聊天',
+                children:
+                  live.phase === 'connecting'
+                    ? '取消连接'
+                    : live.active
+                      ? '结束语音'
+                      : live.checkingSource
+                        ? '检查连接…'
+                        : '语音聊天',
               })
             : null,
           live?.active && liveVoiceStyle(live.styleId)?.synthesisVoice
@@ -395,9 +430,9 @@ export function composerNode(
                     className: 'pet-chat-live-note',
                     children: liveVoiceStyle(live.styleId)?.synthesisVoice
                       ? (live.source === 'workbuddy'
-                          ? 'WorkBuddy 自己识别语音并回答；'
-                          : 'Codex 识别语音，当前对话模型回答；') +
-                        '按文字对话规则联动动作，所选音色朗读并同步头顶气泡；本通不写入普通聊天记忆。'
+                          ? 'WorkBuddy 识别并回答。'
+                          : `Codex 识别，${CODEX_VOICE_LABEL} ${live.speed === 'fast' ? 'Fast' : '标准档'} 回答。`) +
+                        '回复同步气泡和动作，通话不写入普通聊天记录。'
                       : '语音发送至 Codex/OpenAI，直接播放 Codex 原声；回复同步到头顶气泡，可说“吃个西瓜给我看”。字幕不写入普通聊天记忆。',
                   })
                 : null,

@@ -8,6 +8,7 @@ export interface ChatModel {
   readonly name: string;
   readonly isDefault: boolean;
   readonly effort: string;
+  readonly fast?: true;
 }
 
 /** 校验模型和思考等级，不把隐藏模型或不完整条目当成可选项。 */
@@ -27,6 +28,9 @@ export function parseChatModels(entries: readonly unknown[]): ChatModel[] {
       id,
       name: typeof model.displayName === 'string' ? model.displayName : id,
       isDefault: model.isDefault === true,
+      ...(Array.isArray(model.serviceTiers) && model.serviceTiers.some((tier) => codexRecord(tier).id === 'priority')
+        ? { fast: true as const }
+        : {}),
       effort,
     });
   }
@@ -61,5 +65,25 @@ export function companionThreadConfig(raw: unknown): Record<string, unknown> {
     hooks: {},
     include_apps_instructions: false,
     ...Object.fromEntries(Object.keys(mcpServers).map((name) => [`mcp_servers.${name}.enabled`, false])),
+  };
+}
+
+/** 两类陪伴对话都只使用临时、只读、禁用工具的对话环境。 */
+export function companionThreadOptions(
+  cwd: string,
+  model: string,
+  config: unknown,
+  prompt: string,
+): Record<string, unknown> {
+  return {
+    cwd,
+    ephemeral: true,
+    sandbox: 'read-only',
+    approvalPolicy: 'never',
+    model,
+    config: companionThreadConfig(config),
+    baseInstructions:
+      'You are a desktop companion in a dedicated chat. Reply in Chinese. Do not use tools, inspect files, execute commands or change settings. Only converse with the user.',
+    developerInstructions: prompt,
   };
 }

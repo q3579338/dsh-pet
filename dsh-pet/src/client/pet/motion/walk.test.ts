@@ -6,6 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { walkProgress } from '../../../shared/motion.ts';
 import { createWalk, type WalkDeps } from './walk.ts';
 import type { MovesConfig } from '../../../shared/types.ts';
 
@@ -264,4 +265,19 @@ describe('createWalk —— 停走', () => {
       frames.restore();
     }
   });
+});
+
+test('起步、收步平滑且关于中点对称，超短片也会走完全程', () => {
+  assert.equal(walkProgress(0, 2, 0, 0), 0);
+  assert.ok(walkProgress(0.05, 2, 0, 0) < 0.025);
+  assert.ok(walkProgress(1.95, 2, 0, 0) > 0.975);
+  assert.equal(walkProgress(1, 2, 0, 0), 0.5);
+  assert.equal(walkProgress(2, 2, 0, 0), 1);
+  assert.equal(walkProgress(0.08, 0.08, 1, 2), 1);
+  let last = 0;
+  for (let i = 0; i <= 100; i++) {
+    const progress = walkProgress(i / 100, 1, 2, 2);
+    assert.ok(progress >= last && progress <= 1);
+    last = progress;
+  }
 });

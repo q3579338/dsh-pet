@@ -1,7 +1,7 @@
 /**
  * 自播动画链（src/client/pet/animation/animation.ts）的契约测试：假 video、假素材加载器、假 fetch。
  *
- * 四条契约：防重命中仍回 playing；换源会丢弃被新切换覆盖的迟到加载；
+ * 四条契约：防重会合并加载；换源会丢弃被新切换覆盖的迟到加载；
  * 首帧就位才翻前台并上报 playing；冻结与打断如实回 cancelled（且只回一次）。
  */
 import { describe, test } from 'node:test';
@@ -15,7 +15,14 @@ import type { Animations } from '../../../shared/types.ts';
 
 /** 假 video：只实现动画链用到的成员。 */
 class FakeVideo {
+  readyState = 2;
   currentTime = 0;
+  hasAttribute(key: string): boolean {
+    return key === 'src' && this.src !== '';
+  }
+  removeAttribute(key: string): void {
+    if (key === 'src') this.src = '';
+  }
   loop = true;
   muted = false;
   autoplay = false;
@@ -164,6 +171,7 @@ describe('createOwnAnimation —— 换源与回执', () => {
     // 首次换源写的是后台槽位 B。
     assert.equal(h.videoB.src, 'blob:1');
     assert.equal(h.videoB.loadCalls, 1);
+    h.anim.dispose();
   });
 
   test('首帧就位：翻前台、开始播放并回 playing', async () => {
@@ -180,14 +188,38 @@ describe('createOwnAnimation —— 换源与回执', () => {
     assert.equal(h.anim.frontVideo(), h.videoB);
   });
 
-  test('防重命中：上一次换源还挂着时重复请求，不重新取素材但如实回 playing', () => {
+  test('同一素材只加载一次，首帧就位后才确认新请求正在播放', async () => {
     const h = harness();
     h.anim.switchTo('idle1', true, 'pb-1');
     // 首帧还没到就又来了同一条请求（点播编号随 state 变化会再驱动一次 effect）。
-    h.reports.length = 0;
     h.anim.switchTo('idle1', true, 'pb-2');
-    assert.equal(h.loader.requests.length, 1, '同一段已在播，不该再取一次素材');
-    assert.deepEqual(h.reports, [{ id: 'pb-2', status: 'playing', reason: undefined }]);
+    assert.equal(h.loader.requests.length, 1);
+    assert.deepEqual(h.reports, [{ id: 'pb-1', status: 'cancelled', reason: 'superseded' }]);
+    h.loader.requests[0].handlers.onObjectUrl('blob:1');
+    h.videoB.fire('loadeddata');
+    await Promise.resolve();
+    assert.deepEqual(h.reports[1], { id: 'pb-2', status: 'playing', reason: undefined });
+  });
+
+  test('后台解码失败后可重试，迟到的旧首帧不会切换槽位', async () => {
+    const h = harness();
+    h.anim.switchTo('idle1', true, 'broken');
+    h.loader.requests[0].handlers.onObjectUrl('blob:old');
+    const stale = h.videoB.listeners.get('loadeddata')![0];
+    h.videoB.onerror?.();
+    assert.deepEqual(h.loader.released, ['blob:old']);
+    assert.deepEqual(h.reports, [{ id: 'broken', status: 'failed', reason: 'decode-error' }]);
+
+    h.anim.switchTo('idle1', true, 'retry');
+    h.loader.requests[1].handlers.onObjectUrl('blob:new');
+    stale({ currentTarget: h.videoB } as unknown as Event);
+    assert.equal(h.anim.frontVideo(), h.videoA);
+    assert.equal(h.videoB.listeners.get('loadeddata')?.length, 1);
+    h.videoB.fire('loadeddata');
+    await Promise.resolve();
+    assert.equal(h.anim.frontVideo(), h.videoB);
+    h.videoB.onerror?.();
+    assert.deepEqual(h.reports[h.reports.length - 1], { id: 'retry', status: 'failed', reason: 'decode-error' });
   });
 
   test('被新切换覆盖的迟到加载：拿到的地址立即释放，不写进元素', () => {
@@ -200,6 +232,7 @@ describe('createOwnAnimation —— 换源与回执', () => {
     assert.deepEqual(h.loader.released, ['blob:stale'], '迟到的那份必须释放');
     second.handlers.onObjectUrl('blob:fresh');
     assert.equal(h.videoB.src, 'blob:fresh');
+    h.anim.dispose();
   });
 
   test('素材加载失败：点播回 failed，且释放挂起的换源', () => {
@@ -284,11 +317,12 @@ describe('createOwnAnimation —— 播完与冻结', () => {
     h.anim.setFrozen(true);
     assert.equal(h.anim.isChatHolding?.(), false);
   });
-  test('播完先回 ended，再按动画池给判定', () => {
+  test('播完先回 ended，再按动画池给判定', async () => {
     const h = harness();
     h.anim.switchTo('idle1', true, 'pb-1');
     h.loader.requests[0].handlers.onObjectUrl('blob:1');
     h.videoB.fire('loadeddata');
+    await Promise.resolve();
     h.setCurrentAnim('idle1');
     const cue = h.anim.handleEnded({ currentTarget: h.videoB } as unknown as Event);
     assert.deepEqual(h.reports[h.reports.length - 1], { id: 'pb-1', status: 'ended', reason: undefined });
@@ -301,22 +335,24 @@ describe('createOwnAnimation —— 播完与冻结', () => {
     assert.deepEqual(cue, { kind: 'ignore' });
   });
 
-  test('拖拽中不推进动画链（但回执照旧）', () => {
+  test('拖拽中不推进动画链（但回执照旧）', async () => {
     const h = harness();
     h.anim.switchTo('idle1', true, 'pb-1');
     h.loader.requests[0].handlers.onObjectUrl('blob:1');
     h.videoB.fire('loadeddata');
+    await Promise.resolve();
     h.setDragging(true);
     const cue = h.anim.handleEnded({ currentTarget: h.videoB } as unknown as Event);
     assert.deepEqual(cue, { kind: 'ignore' });
     assert.deepEqual(h.reports[h.reports.length - 1], { id: 'pb-1', status: 'ended', reason: undefined });
   });
 
-  test('冻结：暂停前台并如实回 cancelled；解冻只翻转状态', () => {
+  test('冻结：暂停前台并如实回 cancelled；解冻只翻转状态', async () => {
     const h = harness();
     h.anim.switchTo('idle1', true, 'pb-1');
     h.loader.requests[0].handlers.onObjectUrl('blob:1');
     h.videoB.fire('loadeddata');
+    await Promise.resolve();
     const frozen = h.anim.setFrozen(true);
     assert.deepEqual(frozen, { kind: 'frozen' });
     assert.equal(h.videoB.paused, true, '冻结要把前台暂停');
@@ -330,6 +366,46 @@ describe('createOwnAnimation —— 播完与冻结', () => {
     const h = harness();
     h.anim.setFrozen(true);
     assert.deepEqual(h.anim.handleEnded(undefined), { kind: 'ignore' });
+  });
+
+  test('拒播保持旧前台，成功交接后清掉旧解码器和地址', async () => {
+    const h = harness();
+    h.anim.switchTo('idle1', true, 'first');
+    h.loader.requests[0].handlers.onObjectUrl('blob:first');
+    h.videoB.fire('loadeddata');
+    await Promise.resolve();
+    const play = h.videoA.play.bind(h.videoA);
+    h.videoA.play = async () => {
+      throw Error('denied');
+    };
+    h.anim.switchTo('turn1', true, 'broken');
+    h.loader.requests[1].handlers.onObjectUrl('blob:broken');
+    h.videoA.fire('loadeddata');
+    await Promise.resolve();
+    assert.equal(h.anim.frontVideo(), h.videoB);
+    assert.equal(h.videoB.paused, false);
+    assert.equal(h.videoA.src, '');
+    assert.equal(h.reports[h.reports.length - 1]?.reason, 'play-rejected');
+    h.videoA.play = play;
+    h.anim.switchTo('turn1', true, 'next');
+    h.loader.requests[2].handlers.onObjectUrl('blob:next');
+    h.videoA.fire('loadeddata');
+    await Promise.resolve();
+    assert.equal(h.videoB.src, '');
+    assert.deepEqual(h.loader.released, ['blob:broken', 'blob:first']);
+    h.anim.dispose();
+  });
+
+  test('冻结时取消已收到字节还没出画的切换', async () => {
+    const h = harness();
+    h.anim.switchTo('turn1', true, 'pending');
+    h.loader.requests[0].handlers.onObjectUrl('blob:pending');
+    h.videoB.fire('loadeddata');
+    h.anim.setFrozen(true);
+    await Promise.resolve();
+    assert.equal(h.anim.frontVideo(), h.videoA);
+    assert.equal(h.videoB.src, '');
+    assert.deepEqual(h.reports, [{ id: 'pending', status: 'cancelled', reason: 'frozen' }]);
   });
 
   test('dispose：中断在途素材并释放已建地址', () => {

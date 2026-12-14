@@ -16,7 +16,7 @@ import {
   playAction as requestPlayAction,
   roundsToRevealMemory,
 } from './api.ts';
-import { createHistoryActions, createSendActions, createShellActions } from './actions.ts';
+import { createHistoryActions, createOrphanReads, createSendActions, createShellActions } from './actions.ts';
 import { createChatEffects } from './effects.ts';
 import type { ChatPanelRuntime } from './runtime.ts';
 import type { ChatPanelState, DraftKeyEvent, PanelData } from './types.ts';
@@ -94,17 +94,19 @@ export function createPetChatState(rt: ChatPanelRuntime): () => ChatPanelState {
       }
     };
 
-    useChatEffects({ data, patch, fail, reload, listRef, draftRef, newestTs });
+    const orphanRef = useRef<ReturnType<typeof createOrphanReads> | null>(null);
+    const orphanReads = (orphanRef.current ??= createOrphanReads(patch));
+    const refresh = useChatEffects({ data, patch, fail, reload, listRef, draftRef, newestTs, orphanReads });
 
     const version = petVersion.current;
     const ports = { read: () => latest.current, patch, fail, reload, isCurrent: () => version === petVersion.current };
     const history = createHistoryActions(ports);
     const shell = createShellActions({
       ports,
+      orphanReads,
       history,
       listRef,
       pageRounds: PAGE_ROUNDS,
-      desktop: rt.speechInput === true,
     });
     const sendActions = createSendActions(ports);
     const pet = data.pets.find((one) => one.id === data.petId);
@@ -120,6 +122,7 @@ export function createPetChatState(rt: ChatPanelRuntime): () => ChatPanelState {
       ...sendActions,
       ...history,
       ...shell,
+      refresh,
       rounds,
       hasOlder: allRounds.length > rounds.length,
       petName: pet?.name || '宠',

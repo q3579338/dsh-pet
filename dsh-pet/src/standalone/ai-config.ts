@@ -8,6 +8,9 @@
  */
 import { z } from 'zod';
 import { readAiSettings, writeAiSettings } from './ai-storage.ts';
+import { CHATGPT_EFFORTS, type ChatGPTEffort } from './chatgpt/effort.ts';
+
+export const AI_PROTOCOLS = ['openai-compatible', 'anthropic', 'codex', 'workbuddy', 'chatgpt'] as const;
 
 /**
  * 余额查询可选的服务商，空串表示不查询。
@@ -18,7 +21,8 @@ export const BALANCE_PROVIDERS = ['', 'deepseek-official', 'opencode-go', 'comma
 /** 对外可见的设置视图：密钥只以 hasKey 表示；AI 是否可用只看地址、模型与密钥是否齐全。 */
 export interface StandaloneAiPublicSettings {
   /** Codex 与国内版 WorkBuddy 沿用本机登录；其它协议使用独立 API 凭据。 */
-  protocol: 'openai-compatible' | 'anthropic' | 'codex' | 'workbuddy';
+  protocol: (typeof AI_PROTOCOLS)[number];
+  chatgptEffort?: ChatGPTEffort;
   /** 服务商接口地址，为空表示尚未配置。 */
   baseUrl: string;
   /** 模型标识，原样传给服务商。 */
@@ -88,7 +92,8 @@ function containsControlChar(s: string): boolean {
 
 /** 成品配置的字段契约：长度、范围与字符集在这里一次定死。 */
 const fields = {
-  protocol: z.enum(['openai-compatible', 'anthropic', 'codex', 'workbuddy']),
+  protocol: z.enum(AI_PROTOCOLS),
+  chatgptEffort: z.enum(CHATGPT_EFFORTS).optional(),
   baseUrl: z.string().max(2048).refine(safeEndpoint),
   model: z
     .string()

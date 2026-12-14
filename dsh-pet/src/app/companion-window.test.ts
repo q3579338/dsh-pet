@@ -44,6 +44,53 @@ test('unsaved settings show a close decision; cancel stays open and discard perm
   assert.equal(confirmations, 2);
 });
 
+test('closing with a pending config save flushes the changes before closing again', async () => {
+  let unload: ((event: { preventDefault(): void }) => void) | undefined;
+  let release!: (saved: boolean) => void;
+  let closes = 0;
+  let confirmations = 0;
+  const companion = createCompanionWindow({
+    settingsUrl: 'http://127.0.0.1:1234/standalone-ai/',
+    log: () => {},
+    confirmDiscard: () => {
+      confirmations++;
+      return false;
+    },
+    create: () => ({
+      isDestroyed: () => false,
+      showInactive() {},
+      focus() {},
+      once() {},
+      close() {
+        closes++;
+      },
+      loadURL: async () => {},
+      webContents: {
+        on: (_event, callback) => {
+          unload = callback;
+        },
+        executeJavaScript: async (script) => {
+          assert.equal(script, 'window.dshPetFlushSettings?.()');
+          return new Promise<boolean>((resolve) => {
+            release = resolve;
+          });
+        },
+      },
+    }),
+  });
+  companion.open();
+  unload?.({
+    preventDefault() {
+      assert.fail('must keep the window open until autosave finishes');
+    },
+  });
+  assert.equal(closes, 0);
+  release(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(closes, 1);
+  assert.equal(confirmations, 0);
+});
+
 test('native chat opens on request, reuses its draft and recreates only after closing', async () => {
   const created: Array<{ options: Record<string, unknown>; urls: string[]; ready: () => void; close: () => void }> = [];
   let focused = 0;

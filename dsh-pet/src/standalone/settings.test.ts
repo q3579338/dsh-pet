@@ -22,6 +22,8 @@ type FakeElement = {
   listeners: Record<string, (event?: unknown) => Promise<void> | void>;
   addEventListener: (name: string, fn: (event?: unknown) => Promise<void> | void) => void;
   append: (...kids: unknown[]) => void;
+  replaceChildren: (...kids: unknown[]) => void;
+  remove: () => void;
   setAttribute: () => void;
   reportValidity: () => boolean;
   closest: () => FakeElement;
@@ -63,6 +65,8 @@ type FakeNode = {
 
 /** 一次页面启动后的句柄：各 test 自己起一份，互不共享状态。 */
 interface Page {
+  head: FakeNode;
+  open(view: string): Promise<void>;
   /** 按 id 取到启动时被脚本访问过的元素。 */
   element(id: string): FakeElement;
   /** 脚本发出的全部请求，按发出顺序。 */
@@ -102,6 +106,12 @@ async function setupPage(search = ''): Promise<Page> {
         },
         append(...kids) {
           this.children.push(...kids);
+        },
+        remove() {
+          elements.delete(id);
+        },
+        replaceChildren(...kids) {
+          this.children = kids;
         },
         setAttribute() {},
         reportValidity: () => true,
@@ -148,17 +158,21 @@ async function setupPage(search = ''): Promise<Page> {
     return el as unknown as FakeNode;
   };
 
+  const head = node();
   const body = node();
+  const win = Object.assign(new EventTarget(), { innerHeight: 800, confirm: () => false });
   const requests: RecordedRequest[] = [];
   let stripped = '';
   runInNewContext(settingsScript, {
     Event,
+    CustomEvent,
     URLSearchParams,
     setTimeout,
     clearTimeout,
     console,
-    window: { addEventListener() {}, removeEventListener() {}, innerHeight: 800, confirm: () => false },
+    window: win,
     document: {
+      head,
       getElementById: element,
       createElement: node,
       createElementNS: node,
@@ -224,6 +238,11 @@ async function setupPage(search = ''): Promise<Page> {
 
   const aiRequests = () => requests.filter(({ url }) => url === '/standalone-ai/settings');
   return {
+    head,
+    async open(view) {
+      win.dispatchEvent(new CustomEvent('pet-open-view', { detail: { view } }));
+      await settle();
+    },
     element,
     requests,
     body,
@@ -308,12 +327,33 @@ test('settings shell is accessible, self contained, and never saves browser secr
 test('启动：地址片段被清掉，密钥框清空并显示已保存', async () => {
   const page = await setupPage();
   assert.equal(page.stripped(), '/standalone-ai/');
+  assert.equal(page.aiRequests().length, 0);
+  await page.open('config');
+  assert.equal(page.aiRequests().length, 1);
   assert.equal(page.element('apiKey').value, '');
   assert.equal(page.element('key-state').textContent, '已保存 · 不回显');
   assert.ok(
     page.aiRequests().every(({ options }) => options.headers['X-DSH-Pet-Token'] === 'process-capability'),
     'AI 请求必须带本次运行的访问令牌',
   );
+});
+
+test('直接打开换衣间跳过对话脚本、连接设置、音色目录和可选角色列表', async () => {
+  const page = await setupPage('?view=wardrobe');
+  assert.doesNotMatch(settingsPage, /<script[^>]+chat-panel\.js/);
+  assert.equal(page.head.children.length, 0);
+  assert.deepEqual(page.requests.map(({ url }) => url.split('/').pop()).sort(), ['config', 'health']);
+  await page.open('chat');
+  await page.open('chat');
+  assert.equal(page.head.children.length, 1);
+  assert.equal((page.head.children[0] as unknown as { src: string }).src, '/standalone-ai/chat-panel.js');
+  assert.equal(page.aiRequests().length, 0);
+  await page.open('config');
+  await page.open('chat');
+  await page.open('config');
+  assert.equal(page.head.children.length, 1);
+  assert.equal(page.aiRequests().length, 1);
+  assert.equal(page.requests.filter(({ url }) => url.endsWith('/voice/voices')).length, 1);
 });
 
 test('原生设置入口保留页面选择参数，同时移除访问令牌片段', async () => {
@@ -323,7 +363,7 @@ test('原生设置入口保留页面选择参数，同时移除访问令牌片�
 });
 
 test('保存：密钥只写不回显，且不再提交启用位', async () => {
-  const page = await setupPage();
+  const page = await setupPage('?view=config');
   page.element('apiKey').value = 'write-only-fake-key';
   await page.element('settings').listeners.submit({ preventDefault() {} });
   assert.equal(page.element('apiKey').value, '');
@@ -333,7 +373,7 @@ test('保存：密钥只写不回显，且不再提交启用位', async () => {
 });
 
 test('查询余额：选了服务商才可点，结果拼成一行金额并带上访问令牌', async () => {
-  const page = await setupPage();
+  const page = await setupPage('?view=config');
   await settle();
   const button = page.element('balance-btn');
   const result = page.element('balance-result');
@@ -351,7 +391,7 @@ test('查询余额：选了服务商才可点，结果拼成一行金额并带�
 });
 
 test('删除密钥：先弹确认框，取消不发请求，确认才提交 clearApiKey', async () => {
-  const page = await setupPage();
+  const page = await setupPage('?view=config');
   page.element('key-delete').listeners.click();
   await settle();
   assert.equal(page.lastDialogActions().length, 2, '删除前必须先弹确认框');
@@ -371,7 +411,7 @@ test('删除密钥：先弹确认框，取消不发请求，确认才提交 clea
 });
 
 test('拉取模型：用表单草稿请求端点，选中后写回输入框并标记未保存', async () => {
-  const page = await setupPage();
+  const page = await setupPage('?view=config');
   page.element('baseUrl').value = 'https://draft.test/v1';
   page.element('apiKey').value = 'draft-key';
   page.element('model-toggle').listeners.click();
@@ -397,7 +437,7 @@ test('拉取模型：用表单草稿请求端点，选中后写回输入框并�
 });
 
 test('WorkBuddy 模型来源可选、凭据字段隐藏，切回 Codex 保留本窗口选择的模型', async () => {
-  const page = await setupPage();
+  const page = await setupPage('?view=config');
   const select = (name: string) => {
     const root = page.element('protocol-host').children[0] as FakeNode;
     root.firstElementChild!.listeners.click();
@@ -414,9 +454,9 @@ test('WorkBuddy 模型来源可选、凭据字段隐藏，切回 Codex 保留本
   assert.equal(page.element('apiKey').hidden, true);
   assert.equal(page.element('baseUrl').hidden, true);
   assert.equal(page.element('balance-btn').hidden, false);
+  await settle();
   assert.equal(page.element('balance-btn').disabled, false);
   assert.match(page.element('balance-btn').textContent, /WorkBuddy/u);
-  await page.element('balance-btn').listeners.click();
   const balanceRequest = page.requests.filter((row) => row.url === '/standalone-ai/balance').pop();
   assert.ok(balanceRequest);
   assert.equal(JSON.parse(balanceRequest.options.body ?? '{}').protocol, 'workbuddy');

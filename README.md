@@ -1,6 +1,25 @@
-# dsh-pet 🐾
+# 大肥鱼 · 换装版
 
-> **本 fork：大肥鱼 · Codex 适配版。** 保留原角色、动画与互动，使用本机已登录的 Codex，不需要安装 DeepSeek。Windows 使用、构建和适配范围见 **[CODEX.md](CODEX.md)**。下方保留上游原始文档，涉及 DeepSeek 的安装步骤适用于上游版本。
+**Windows x64 桌宠**　·　4 套服装　·　每套 114 个动作　·　4 只常用宠物　·　17 只扩展宠物
+
+[**下载 Windows 绿色版**](https://github.com/q3579338/dsh-pet/releases/download/bigfish-0.4.9-codex.49/BigFish-0.4.9-codex.49-win-x64.zip)　·　[17 只宠物离线包](https://github.com/q3579338/dsh-pet/releases/download/bigfish-0.4.9-codex.49/BigFish-0.4.9-codex.49-optional-pets.zip)　·　[版本与校验值](https://github.com/q3579338/dsh-pet/releases/tag/bigfish-0.4.9-codex.49)　·　[构建说明](CODEX.md#从源码构建)
+
+| 原版女仆装 | 午夜小黑裙 | 焦糖咖啡馆 | 月鲸睡衣 |
+| :---: | :---: | :---: | :---: |
+| <img src="dsh-pet/assets/wardrobe/original.png" height="166" alt="原版女仆装"> | <img src="dsh-pet/assets/wardrobe/midnight.png" height="166" alt="午夜小黑裙"> | <img src="dsh-pet/assets/wardrobe/cafe.png" height="166" alt="焦糖咖啡馆"> | <img src="dsh-pet/assets/wardrobe/moon.png" height="166" alt="月鲸睡衣"> |
+
+1. 完整解压绿色版，运行 `Codex-BigFish.exe`。升级前先从托盘退出旧版。无需安装 DeepSeek。当前 Windows 包未签名，请核对下载来源和 SHA-256。
+2. 双击宠物打开对话。进入「宠物 → 大肥鱼换衣间」可试穿、预览动作和拖动进度条，换装自动保存。默认单宠，也能同时显示多只。
+3. 常用角色有大肥鱼、麦晓雯、小黄鸡和斑点狗。在「宠物 → 更多角色」按需添加其他角色。离线使用时，将扩展包中的 `pet-packs-v1` 文件夹放在 EXE 旁，保留里面的 ZIP，点击「下载并启用」即可从本地安装。
+4. 在「配置」中选择自己的模型连接。支持文字聊天、语音、气泡动作、长期记忆和额度查询，各家功能不同。星铃、糖芽和团子可用于自定义语音测试。Codex 自定义语音默认 Fast，可切换标准档，使用本人的账号额度。[用量与隐私说明](CODEX.md)
+
+社区项目，基于 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)。感谢 [@上善无形](https://space.bilibili.com/4456176) 和 [@ZipZipPipe](https://space.bilibili.com/4168597)。项目源码沿用 MIT，大肥鱼形象与换装改编按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 非商业共享。含语音依赖的发行程序、其他角色及第三方组件分别见[分发说明](DISTRIBUTION.md)。
+
+---
+
+## 上游 DSH 项目文档
+
+下面保留原项目使用说明。独立版请使用上方下载链接和 [Windows 指南](CODEX.md)。
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-pet"><img alt="npm version" src="https://img.shields.io/npm/v/dsh-pet?label=npm&color=blue"></a>

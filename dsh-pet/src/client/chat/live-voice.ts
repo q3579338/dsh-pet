@@ -1,4 +1,5 @@
 /** 原生即时语音：显式点击才打开麦克风，结束、切页或卸载立即关闭全部媒体。 */
+import { DEFAULT_CODEX_VOICE_SPEED, isCodexVoiceSpeed, type CodexVoiceSpeed } from '../../shared/voice-conversation.ts';
 import { ROUTE_SEGMENT } from '../../shared/constants.ts';
 import { setLiveVoiceActive } from '../../shared/voice.ts';
 import { DEFAULT_LIVE_VOICE_STYLE, liveVoiceStyle, type LiveVoiceStyleId } from '../../shared/live-voice-style.ts';
@@ -22,6 +23,9 @@ export interface LiveVoiceView {
   readonly toggle: () => void;
   readonly styleId: LiveVoiceStyleId;
   readonly mode: 'natural' | 'custom';
+  readonly speed: CodexVoiceSpeed;
+  readonly checkingSource: boolean;
+  readonly chooseSpeed: (value: string) => void;
   readonly chooseMode: (mode: string) => void;
   readonly chooseStyle: (id: string) => void;
   readonly interrupt: () => void;
@@ -34,6 +38,21 @@ const EMPTY: LiveData = { active: false, phase: 'idle', message: '', user: '', p
 /** 外部消息收窄为记录，避免解析异常中断媒体清理。 */
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** 检查连接期间和通话期间都要响应切页、切模型和隐藏窗口。 */
+function watchVoiceStop(stop: () => void): () => void {
+  const hidden = (): void => {
+    if (document.hidden) stop();
+  };
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', hidden);
+  document.addEventListener('pet-stop-live-voice', stop);
+  return () => {
+    window.removeEventListener('pagehide', stop);
+    document.removeEventListener('visibilitychange', hidden);
+    document.removeEventListener('pet-stop-live-voice', stop);
+  };
 }
 
 /** 连接控制器的最小宿主，不依赖 React，方便验证真实媒体和取消路径。 */
@@ -154,6 +173,7 @@ function createCodexLiveVoiceControl(options: {
         current.peer.addTrack(track, stream);
       }
       const main = record(record(await config).main);
+      if (!relevant()) return;
       const volume = typeof main.voiceVolume === 'number' ? main.voiceVolume : 1;
       const selection = liveVoiceStyle(options.style?.() ?? DEFAULT_LIVE_VOICE_STYLE)!;
       const playbackVolume = Math.min(1, Math.max(0, volume));
@@ -283,7 +303,10 @@ function createCodexLiveVoiceControl(options: {
             if (relevant()) stop('语音网络已断开，请重试。');
           }, 5000);
       };
-      await current.peer.setLocalDescription(await current.peer.createOffer());
+      const offer = await current.peer.createOffer();
+      if (!relevant()) return;
+      await current.peer.setLocalDescription(offer);
+      if (!relevant()) return;
       const response = await post(
         'start',
         {
@@ -337,13 +360,7 @@ function createCodexLiveVoiceControl(options: {
       );
     }
   };
-  const pageStop = (): void => stop();
-  const hidden = (): void => {
-    if (document.hidden) stop();
-  };
-  window.addEventListener('pagehide', pageStop);
-  document.addEventListener('visibilitychange', hidden);
-  document.addEventListener('pet-stop-live-voice', pageStop);
+  const unwatch = watchVoiceStop(() => stop());
   return {
     toggle() {
       if (call) stop();
@@ -358,46 +375,53 @@ function createCodexLiveVoiceControl(options: {
     dispose() {
       disposed = true;
       stop();
-      window.removeEventListener('pagehide', pageStop);
-      document.removeEventListener('visibilitychange', hidden);
-      document.removeEventListener('pet-stop-live-voice', pageStop);
+      unwatch();
     },
   };
 }
 
-/** 自定义音色跟随当前文字模型；低延迟原声保持明确的 Codex 原生路线。 */
+/** 自定义音色沿用选中的连接；原声使用 Codex 原生路线。 */
 export function createLiveVoiceControl(options: LiveControlOptions): {
   toggle(): void;
   dispose(): void;
   interrupt(): void;
 } {
   let inner: ReturnType<typeof createCodexLiveVoiceControl> | undefined;
-  let selecting: AbortController | undefined;
+  let selecting: { controller: AbortController; unwatch: () => void } | undefined;
   let disposed = false;
+  const cancelSelection = (): void => {
+    const pending = selecting;
+    if (!pending) return;
+    selecting = undefined;
+    pending.unwatch();
+    pending.controller.abort();
+    if (!disposed) options.changed({ ...EMPTY, message: '即时语音已取消。' });
+  };
   return {
     toggle() {
-      if (selecting) {
-        selecting.abort();
-        selecting = undefined;
-        options.changed({ ...EMPTY, message: '即时语音已取消。' });
-        return;
-      }
+      if (selecting) return cancelSelection();
       if (inner) {
         inner.toggle();
         return;
       }
       if (disposed || !options.canStart()) return;
-      const abort = new AbortController();
-      selecting = abort;
+      const pending = { controller: new AbortController(), unwatch: watchVoiceStop(cancelSelection) };
+      selecting = pending;
       options.changed({ ...EMPTY, active: true, phase: 'connecting', message: '正在检查当前语音连接…' });
       void (async () => {
         const natural = options.style?.() === 'natural';
-        const value = await fetch(ROUTE_SEGMENT + '/voice/conversation/options', { signal: abort.signal }).then((r) =>
-          r.json(),
-        );
-        if (disposed || abort.signal.aborted) return;
+        const value = await fetch(ROUTE_SEGMENT + '/voice/conversation/options', {
+          signal: pending.controller.signal,
+        }).then((r) => r.json());
+        if (disposed || selecting !== pending) return;
+        pending.unwatch();
+        selecting = undefined;
+        const source = value.source ?? (value.workbuddy === true ? 'workbuddy' : '');
+        if (options.matchesSelection && !options.matchesSelection(source, value.model)) {
+          options.changed({ ...EMPTY, message: '语音来源或模型有变化，请核对选项后再次开始。' });
+          return;
+        }
         if (value.workbuddy === true && natural) {
-          selecting = undefined;
           options.changed({
             ...EMPTY,
             message: '当前连接是 WorkBuddy，请选择自定义音色。Codex 原声仅用于 Codex 连接。',
@@ -405,13 +429,15 @@ export function createLiveVoiceControl(options: LiveControlOptions): {
           return;
         }
         if (value.workbuddy !== true && value.source !== 'codex') throw new Error('Voice source unavailable');
-        const create =
-          !natural && (value.conversation === true || value.workbuddy === true)
-            ? createWorkBuddyVoiceControl
-            : createCodexLiveVoiceControl;
+        if (!natural && value.conversation !== true && value.workbuddy !== true) {
+          options.changed({ ...EMPTY, message: '当前连接不支持自定义语音，请检查连接或更新桌宠。' });
+          return;
+        }
+        const create = natural ? createCodexLiveVoiceControl : createWorkBuddyVoiceControl;
         inner = create({
           ...options,
-          source: value.source,
+          source,
+          model: value.model,
           canStart: () => true,
           changed: (state) => {
             options.changed(state);
@@ -423,11 +449,14 @@ export function createLiveVoiceControl(options: LiveControlOptions): {
             }
           },
         });
-        selecting = undefined;
         inner.toggle();
       })().catch(() => {
-        if (selecting === abort) selecting = undefined;
-        if (!disposed && !abort.signal.aborted) options.changed({ ...EMPTY, message: '未能读取模型连接，请重试。' });
+        if (selecting === pending) {
+          pending.unwatch();
+          selecting = undefined;
+        }
+        if (!disposed && !pending.controller.signal.aborted)
+          options.changed({ ...EMPTY, message: '未能读取模型连接，请重试。' });
       });
     },
     interrupt() {
@@ -435,11 +464,22 @@ export function createLiveVoiceControl(options: LiveControlOptions): {
     },
     dispose() {
       disposed = true;
-      selecting?.abort();
+      cancelSelection();
       inner?.dispose();
       inner = undefined;
     },
   };
+}
+
+const SPEED_KEY = 'bigfish.codex.customVoice.speed';
+function readSpeed(): CodexVoiceSpeed {
+  try {
+    const value = window.localStorage?.getItem(SPEED_KEY);
+    if (isCodexVoiceSpeed(value)) return value;
+  } catch {
+    // 存储不可用时仍允许在当前窗口切换。
+  }
+  return DEFAULT_CODEX_VOICE_SPEED;
 }
 
 /** 换宠物和卸载时结束通话，输入框草稿独立保留。 */
@@ -447,30 +487,57 @@ export function usePanelLiveVoice(rt: ChatPanelRuntime, state: ChatPanelState): 
   const [data, setData] = rt.useState<LiveData>({ ...EMPTY });
   const [customStyle, setStyle] = rt.useState<LiveVoiceStyleId>(DEFAULT_LIVE_VOICE_STYLE);
   const [mode, setMode] = rt.useState<'natural' | 'custom'>('custom');
-  const [source, setSource] = rt.useState('codex');
+  const [source, setSource] = rt.useState('');
+  const [checkingSource, setCheckingSource] = rt.useState(true);
+  const visibleSource = rt.useRef(source);
+  visibleSource.current = source;
+  const confirmed = rt.useRef<{ source: string; model?: string } | undefined>(undefined);
+  const refresh = rt.useRef<(() => void) | undefined>(undefined);
+  const speedRef = rt.useRef<CodexVoiceSpeed | undefined>(undefined);
+  speedRef.current ??= readSpeed();
+  const [speed, setSpeed] = rt.useState<CodexVoiceSpeed>(speedRef.current);
+  speedRef.current = speed;
   rt.useEffect(() => {
-    let live = true;
+    if (!rt.speechInput) return;
+    let pending: AbortController | undefined;
     const update = (): void => {
-      void fetch(ROUTE_SEGMENT + '/voice/conversation/options')
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+      confirmed.current = undefined;
+      setCheckingSource(true);
+      void fetch(ROUTE_SEGMENT + '/voice/conversation/options', {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      })
         .then((r) => r.json())
         .then((value) => {
-          if (!live) return;
-          setSource(value.source || '');
+          if (controller.signal.aborted) return;
+          const next = value.source ?? (value.workbuddy === true ? 'workbuddy' : '');
+          confirmed.current = { source: next, model: value.model };
+          setSource(next);
           if (value.workbuddy === true) setMode('custom');
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!controller.signal.aborted) setSource('');
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setCheckingSource(false);
+        });
     };
     const changed = (): void => {
       document.dispatchEvent(new Event('pet-stop-live-voice'));
       update();
     };
+    refresh.current = update;
     update();
     window.addEventListener('pet-ai-source-changed', changed);
     return () => {
-      live = false;
+      pending?.abort();
+      confirmed.current = undefined;
+      refresh.current = undefined;
       window.removeEventListener('pet-ai-source-changed', changed);
     };
-  }, []);
+  }, [rt.speechInput]);
   const styleId = mode === 'natural' ? 'natural' : customStyle;
   const styleRef = rt.useRef(styleId);
   styleRef.current = styleId;
@@ -484,6 +551,14 @@ export function usePanelLiveVoice(rt: ChatPanelRuntime, state: ChatPanelState): 
       petId: state.petId,
       changed: setData,
       style: () => styleRef.current,
+      speed: () => speedRef.current ?? DEFAULT_CODEX_VOICE_SPEED,
+      matchesSelection: (selected, model) => {
+        const checked = confirmed.current;
+        if (checked && checked.source === selected && checked.model === model && visibleSource.current === selected)
+          return true;
+        refresh.current?.();
+        return false;
+      },
       canStart: () => {
         const mic = latest.current.draftRef.current
           ?.closest('.pet-chat-composer')
@@ -496,13 +571,25 @@ export function usePanelLiveVoice(rt: ChatPanelRuntime, state: ChatPanelState): 
       next.dispose();
       if (control.current === next) control.current = undefined;
     };
-  }, [state.petId]);
+  }, [rt.speechInput, state.petId]);
   return rt.speechInput
     ? {
         ...data,
         source,
         styleId,
         mode,
+        speed,
+        checkingSource,
+        chooseSpeed: (value) => {
+          if (data.active || source !== 'codex' || mode !== 'custom' || !isCodexVoiceSpeed(value)) return;
+          speedRef.current = value;
+          setSpeed(value);
+          try {
+            window.localStorage?.setItem(SPEED_KEY, value);
+          } catch {
+            /* 当前窗口仍保留已选档位。 */
+          }
+        },
         chooseMode: (next) => {
           if (!data.active && (next === 'custom' || (next === 'natural' && source === 'codex')))
             setMode(next as 'natural' | 'custom');
@@ -510,7 +597,10 @@ export function usePanelLiveVoice(rt: ChatPanelRuntime, state: ChatPanelState): 
         chooseStyle: (id) => {
           if (!data.active && liveVoiceStyle(id)?.synthesisVoice) setStyle(id as LiveVoiceStyleId);
         },
-        toggle: () => control.current?.toggle(),
+        toggle: () => {
+          if (!data.active && checkingSource) return;
+          control.current?.toggle();
+        },
         interrupt: () => control.current?.interrupt(),
       }
     : undefined;

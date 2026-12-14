@@ -40,4 +40,18 @@ describe('animationAssetUrl —— 动画素材地址', () => {
       ROUTE_PATH + '/thumb/pet-2/idle1.webm',
     );
   });
+
+  test('换装跟随主宠物的每个具名动作，外链和其它角色保持原素材', () => {
+    const motion = { assetRoot: 'main', id: 'copy-2', anim: '吃西瓜', ext: '.webm', outfit: 'cafe' as const };
+    assert.match(animationAssetUrl(motion), /\.webm\?outfit=cafe&rev=7$/u);
+    assert.match(animationAssetUrl({ ...motion, outfit: 'midnight' }), /\.webm\?outfit=midnight&rev=7$/u);
+    assert.match(animationAssetUrl({ ...motion, outfit: 'moon' }), /\.webm\?outfit=moon&rev=7$/u);
+    assert.match(animationAssetUrl({ ...motion, outfit: 'original' }), /\.webm$/u);
+    for (const assetRoot of ['maixiaowen', 'yellow-chick', 'dalmatian']) {
+      assert.match(animationAssetUrl({ ...motion, assetRoot }), /\.webm\?rev=7$/u);
+    }
+    assert.match(animationAssetUrl({ ...motion, assetRoot: 'custom' }), /\.webm$/u);
+    const external = 'https://example.com/my-animation.webm';
+    assert.equal(animationAssetUrl({ ...motion, cueUrl: external }), external);
+  });
 });

@@ -101,13 +101,31 @@ class PetSprite {
   }
 
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
     this.ac.abort();
+    this.offPointer?.();
+    this.offFlights?.();
+    this.offHit?.();
+    this.clearPendingSwap();
+    S.releaseVideo(this.videoA);
+    S.releaseVideo(this.videoB);
     this.inputRegionMutation.disconnect();
     this.inputRegionResize.disconnect();
     this.inputRegionElements.clear();
-    if (this.bubbleTimer !== null) window.clearTimeout(this.bubbleTimer);
-    if (this.whisperTimer !== null) window.clearTimeout(this.whisperTimer);
-    if (this.workTimer !== null) window.clearTimeout(this.workTimer);
+    for (const timer of [
+      this.bubbleTimer,
+      this.whisperTimer,
+      this.workTimer,
+      this.envTimer,
+      this.balanceFadeTimer,
+      this.poseTimer,
+      this.lockTimer,
+      this.popTimer,
+      this.mediaRetry,
+    ]) {
+      if (timer != null) window.clearTimeout(timer);
+    }
     if (this.chatMount) {
       this.chatMount.close();
       this.chatMount = null;
@@ -133,7 +151,7 @@ class PetSprite {
 
   /** 实况变了 → 交给节流器（连续变化被合并成一次冲刷） */
   markPoseDirty() {
-    if (this.poseTimer !== null) return;
+    if (this.disposed || this.poseTimer !== null) return;
     this.poseTimer = window.setTimeout(() => {
       this.poseTimer = null;
       this.reportPose();
@@ -159,6 +177,7 @@ class PetSprite {
   }
 
   sendBounds(px, py) {
+    const previous = this.pos;
     this.pos = { x: Math.round(px), y: Math.round(py) };
     // 窗口落位与上报：系统把窗口钳回工作区时，钳掉的量转成本体在窗口内的偏移（见 fitWindow）
     const fit = this.fitWindow();
@@ -167,6 +186,8 @@ class PetSprite {
     this.pos = { x: Math.round(fit.x + fit.offsetX), y: Math.round(fit.y + fit.offsetY) };
     window.__dshPetDebug.dragPos = { x: this.pos.x, y: this.pos.y };
     this.reportWindow(fit);
+    if (previous && previous.x === this.pos.x && previous.y === this.pos.y && this.poseSent) return;
+    this.poseSent = true;
     // 位置变了：提示跟的是光标，而光标存视口坐标，窗口一移就必须重摆，否则提示会跟着窗口漂走。
     // 只在显示时重摆（漫游逐帧调本函数，没显示提示时不做无谓的 DOM 写入）。
     if (this.tipOn) this.renderTip();

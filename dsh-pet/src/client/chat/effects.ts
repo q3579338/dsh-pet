@@ -5,14 +5,16 @@
  * @module dsh-pet/src/client/chat/effects
  */
 import { getStateSnapshot, subscribeStateSnapshot } from '../state-service.ts';
-import { fetchChatConfig, fetchOrphans } from './api.ts';
+import { fetchChatConfig } from './api.ts';
+import type { ShellDeps } from './actions.ts';
 import { INPUT_MAX_HEIGHT } from './metrics.ts';
 import type { ChatPanelRuntime } from './runtime.ts';
 import type { PanelData } from './types.ts';
-import { chooseChatPetId } from './pet-target.ts';
+import { chatPetsForSurface, chooseChatPetId } from './pet-target.ts';
 
 /** 副作用需要的状态与句柄。 */
 export interface ChatEffectsInput {
+  readonly orphanReads: ShellDeps['orphanReads'];
   readonly data: PanelData;
   readonly patch: (next: Partial<PanelData>) => void;
   readonly fail: (error: unknown) => void;
@@ -27,37 +29,44 @@ export interface ChatEffectsInput {
  * 造副作用 hook。
  *
  * @param rt - 注入的 react 能力。
- * @returns 接收状态与句柄的 hook；没有返回值。
+ * @returns 接收状态与句柄的 hook，返回与首次加载共用请求序号的刷新操作。
  */
-export function createChatEffects(rt: ChatPanelRuntime): (input: ChatEffectsInput) => void {
+export function createChatEffects(rt: ChatPanelRuntime): (input: ChatEffectsInput) => () => void {
   const { useEffect } = rt;
 
-  return function useChatEffects(input: ChatEffectsInput): void {
+  return function useChatEffects(input: ChatEffectsInput): () => void {
     const { data, listRef, draftRef, newestTs, reload } = input;
     const latest = rt.useRef(input);
+    const refresh = rt.useRef<(() => void) | null>(null);
     latest.current = input;
 
     // 首次装配：宠物列表 + 孤儿提示 + 第一只宠物的历史。只跑一次，所以依赖留空。
     useEffect(() => {
       let live = true;
       let version = 0;
-      const load = async (followVisible = false, requestedId = ''): Promise<void> => {
+      let retryId = '';
+      const load = async (requestedId = '', manual = false): Promise<void> => {
         const request = ++version;
+        retryId = requestedId;
+        if (manual && !latest.current.data.petId) latest.current.patch({ loading: true, error: '' });
         try {
-          // 孤儿历史与配置一起拉：配置里还带着每个条目的记忆轮数（记忆边界线要用）
-          const [config, orphans] = await Promise.all([fetchChatConfig(), fetchOrphans().catch(() => [])]);
+          // 未关联的旧聊天仅用于清理提示，不能挡住当前宠物的历史和输入框。
+          latest.current.orphanReads.refresh();
+          const config = await fetchChatConfig();
           if (!live || request !== version) return;
           const current = latest.current;
-          const first = config.pets.some((pet) => pet.id === requestedId)
+          const desktop = rt.speechInput === true;
+          const pets = chatPetsForSurface(config.pets, desktop);
+          const first = pets.some((pet) => pet.id === requestedId)
             ? requestedId
-            : chooseChatPetId(config.pets, current.data.petId, rt.speechInput === true, followVisible);
+            : chooseChatPetId(pets, current.data.petId, desktop);
           const switched = first !== current.data.petId;
           current.patch({
-            pets: config.pets,
+            pets,
             roundsByEntry: config.roundsByEntry,
             personas: config.personaByPet,
             petId: first,
-            orphans,
+            ...(manual ? { avatarVersion: Date.now(), error: '' } : {}),
             ...(switched
               ? { messages: [], selected: [], selecting: false, pending: null, busy: false, error: '' }
               : {}),
@@ -70,21 +79,32 @@ export function createChatEffects(rt: ChatPanelRuntime): (input: ChatEffectsInpu
         }
       };
       const selectionChanged = (): void => {
-        void load(true);
+        void load();
       };
       const targetRequested = (event: Event): void => {
         const id = (event as CustomEvent<{ petId?: unknown }>).detail?.petId;
-        if (typeof id === 'string') void load(false, id);
+        if (typeof id === 'string') void load(id);
       };
       if (rt.speechInput) {
         window.addEventListener('pet-selection-changed', selectionChanged);
         window.addEventListener('pet-chat-target', targetRequested);
       }
-      const requested = rt.speechInput ? (new URLSearchParams(location.search).get('pet') ?? '') : '';
-      void load(false, requested);
+      const host = rt.speechInput && typeof document !== 'undefined' ? document.getElementById('pet-chat-root') : null;
+      const requested = rt.speechInput
+        ? (host?.dataset.pendingPet ?? new URLSearchParams(location.search).get('pet') ?? '')
+        : '';
+      if (host) {
+        host.dataset.chatReady = 'true';
+        delete host.dataset.pendingPet;
+      }
+      refresh.current = () => void load(latest.current.data.petId ? '' : retryId, true);
+      void load(requested);
       return () => {
         live = false;
         version++;
+        refresh.current = null;
+        latest.current.orphanReads.cancel();
+        if (host) delete host.dataset.chatReady;
         if (rt.speechInput) {
           window.removeEventListener('pet-selection-changed', selectionChanged);
           window.removeEventListener('pet-chat-target', targetRequested);
@@ -130,5 +150,6 @@ export function createChatEffects(rt: ChatPanelRuntime): (input: ChatEffectsInpu
       // 只在切换宠物时重订阅；reload 每次渲染重建，不该进依赖
       // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖见上一行
     }, [data.petId]);
+    return () => refresh.current?.();
   };
 }

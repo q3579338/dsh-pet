@@ -25,13 +25,20 @@ files:
   # 这份清单与 package.json 的 files 是两处独立真相：新增素材目录时必须两边都加，
   # 否则插件模式（读真实文件）正常、打包应用（读 asar）里那个功能静默失效。
   - assets/webm/**
-  - assets/fonts/**
+  # 桌面发行包只使用已安装字体，不转发上游 TTF。
   - assets/pic/**
   - assets/memes/**
   - assets/sound/**
   - assets/config.jsonc
   - assets/logo.png
   - assets/main-character.png
+  - assets/wardrobe/*.png
+  - assets/wardrobe/actions/*/*.webm
+  - assets/pet-playback/index.json
+  - assets/pet-playback/*-animation/*.webm
+  - assets/pet-catalog.json
+  - assets/pet-catalog/*.png
+  - assets/pet-bundled/*-v*.zip
   - LICENSE
   - package.json
   - '!node_modules/**'
@@ -48,6 +55,10 @@ extraFiles:
     to: CODEX-VALIDATION.md
   - from: ../CODEX-THIRD-PARTY-NOTICES.txt
     to: CODEX-THIRD-PARTY-NOTICES.txt
+  - from: ../RUNTIME-NOTICES.txt
+    to: RUNTIME-NOTICES.txt
+  - from: ../DISTRIBUTION.md
+    to: DISTRIBUTION.md
 
 # 与 package.json 的 @electron/get 默认下载版本保持一致；改版本时两处一起改
 electronVersion: 43.3.0

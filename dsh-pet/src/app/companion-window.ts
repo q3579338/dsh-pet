@@ -7,6 +7,7 @@ export interface CompanionWindow {
     executeJavaScript?(script: string): Promise<unknown>;
   };
   isDestroyed(): boolean;
+  close?(): void;
   showInactive(): void;
   focus(): void;
   loadURL(url: string): Promise<void>;
@@ -78,8 +79,31 @@ export function createCompanionWindow(deps: {
           },
         });
         window = next;
+        let finishingClose = false;
+        let discardOnce = false;
         next.webContents?.on('will-prevent-unload', (event) => {
-          if (deps.confirmDiscard?.(next)) event.preventDefault();
+          if (discardOnce) {
+            discardOnce = false;
+            event.preventDefault();
+            return;
+          }
+          const contents = next.webContents;
+          if (!next.close || !contents?.executeJavaScript) {
+            if (deps.confirmDiscard?.(next)) event.preventDefault();
+            return;
+          }
+          if (finishingClose) return;
+          finishingClose = true;
+          void contents
+            .executeJavaScript('window.dshPetFlushSettings?.()')
+            .catch(() => false)
+            .then((saved) => {
+              finishingClose = false;
+              if (next.isDestroyed() || window !== next) return;
+              if (saved !== true && !deps.confirmDiscard?.(next)) return;
+              discardOnce = saved !== true;
+              next.close?.();
+            });
         });
         next.once('ready-to-show', () => {
           if (window === next) {

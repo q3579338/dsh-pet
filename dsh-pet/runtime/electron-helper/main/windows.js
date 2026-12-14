@@ -3,13 +3,14 @@
  * 桌面宠物窗口：建窗、整窗穿透镜像、宠物状态广播、任务栏保持、两条实时泵。
  *
  * 窗口表与按窗口索引的几张表都由本模块独占（`state` 只给同进程的装配根与 ipc 用，不是对外接口）。
- * 两条泵的生命周期跟着窗口：建窗起跑，`closed` 时停止并清句柄——泵自己不清，因为同一窗口上还有别的清理。
+ * 可见窗口共享一次光标采样。最后一只隐藏或关闭就停下轮询，重新显示再启动。
  * @module dsh-pet/runtime/electron-helper/main/windows
  */
 const path = require('node:path');
 const { pointerZone, decideWindowIgnore, leavesBody } = require('../pointer-target.js');
 const { TOPMOST_WATCHDOG_ENABLED, TOPMOST_WATCHDOG_TICK_MS } = require('../topmost-watchdog.js');
 const { TASKBAR_WATCHDOG_TICK_MS, shouldRunTaskbarWatchdog } = require('../taskbar-watchdog.js');
+const { createDeltaGameMode } = require('./delta-game-mode.js');
 
 /** 兜底通道的光标轮询间隔（ms）。 */
 const POINTER_POLL_MS = 60;
@@ -44,6 +45,12 @@ function createWindows({
 }) {
   /** 窗口表：petId -> BrowserWindow */
   const windows = new Map();
+  /** 可见窗口 -> 该窗口的置顶看门狗停止函数（关闭总开关时为 null）。 */
+  const visibleWindows = new Map();
+  let pointerTimer = null;
+  const deltaMode = createDeltaGameMode(windows, setWindowIgnore, (win) =>
+    win.setAlwaysOnTop(true, topmostLevel(process.platform)),
+  );
   /** win.id -> 上一次请求的内容区矩形（"x,y,w,h"）：pet:set-bounds 的去重基准 */
   const lastRequestedBounds = new Map();
   /** win.id -> 渲染端上报的窗口余量 `{ l, t }`：上边距按气泡加高后余量不再四边相等，命中区不能按宽反推 */
@@ -95,6 +102,7 @@ function createWindows({
 
   /** 翻转整窗穿透的唯一出口：状态与镜像永远一起更新（穿透期间保留 forward）。 */
   function setWindowIgnore(win, ignore) {
+    if (deltaMode.shouldHide(win)) ignore = true;
     win.setIgnoreMouseEvents(ignore, { forward: true });
     windowIgnore.set(win.id, ignore);
   }
@@ -148,7 +156,7 @@ function createWindows({
   function startTaskbarWatchdog() {
     if (taskbarWatchdogTimer || !shouldRunTaskbarWatchdog(process.platform, taskbarWatchdogEnabled)) return;
     taskbarWatchdogTimer = setInterval(() => {
-      for (const win of windows.values()) reassertTaskbar(win);
+      for (const win of visibleWindows.keys()) reassertTaskbar(win);
     }, TASKBAR_WATCHDOG_TICK_MS);
     taskbarWatchdogTimer.unref?.();
   }
@@ -160,28 +168,43 @@ function createWindows({
     taskbarWatchdogTimer = null;
   }
 
-  /** 穿透兜底泵：正规翻转链路只有 forward 鼠标钩子，它在 Windows 上可能静默失效。 */
-  function startPointerFallback(win) {
-    const pointerTimer = setInterval(() => {
-      if (pointerFallbackPaused || win.isDestroyed()) return;
-      const bounds = win.getBounds();
-      if (bounds.width < 8 || bounds.height < 8) return; // 尺寸还没落定（首帧上报前）
-      const ignoring = windowIgnore.get(win.id) !== false;
-      const busy = inputBusy.get(win.id) === true;
-      const point = dpi.currentPointer();
-      const margin = winMargins.get(win.id);
-      const zone = pointerZone(bounds, point, margin);
-      // 提示只在渲染端的 mousemove 里收起；宠物自己走开或窗口被别的窗口接走时没有 mousemove，
-      // 由这一拍补发通知。busy（拖拽/菜单/弹窗）期间提示本就不该显示，不发，免得松手瞬间误收。
-      const prevZone = lastPointerZone.get(win.id);
-      lastPointerZone.set(win.id, zone);
-      if (!busy && leavesBody(prevZone, zone)) win.webContents.send('pet:pointer-left');
-      const nextMs = !busy && zone === 'margin' ? (offBodyMs.get(win.id) ?? 0) + POINTER_POLL_MS : 0;
-      offBodyMs.set(win.id, nextMs);
-      const next = decideWindowIgnore(bounds, point, ignoring, busy, nextMs, inputRegions.get(win.id), margin);
-      if (next !== ignoring) setWindowIgnore(win, next);
+  /** Windows 的 forward 鼠标钩子可能静默失效。光标每拍只读一次，命中与输入租约仍按窗口判定。 */
+  function watchVisibleWindow(win) {
+    if (visibleWindows.has(win)) return;
+    visibleWindows.set(win, TOPMOST_WATCHDOG_ENABLED ? startTopmostWatchdog(win) : null);
+    if (pointerTimer !== null) return;
+    startTaskbarWatchdog();
+    pointerTimer = setInterval(() => {
+      if (pointerFallbackPaused) return;
+      let point;
+      for (const win of visibleWindows.keys()) {
+        if (win.isDestroyed() || !win.isVisible()) continue;
+        const bounds = win.getBounds();
+        if (bounds.width < 8 || bounds.height < 8) continue; // 尺寸还没落定（首帧上报前）
+        const ignoring = windowIgnore.get(win.id) !== false;
+        const busy = inputBusy.get(win.id) === true;
+        point ??= dpi.currentPointer();
+        const margin = winMargins.get(win.id);
+        const zone = pointerZone(bounds, point, margin);
+        // 提示只在渲染端的 mousemove 里收起；宠物自己走开或窗口被别的窗口接走时没有 mousemove，
+        // 由这一拍补发通知。busy（拖拽/菜单/弹窗）期间提示本就不该显示，不发，免得松手瞬间误收。
+        const prevZone = lastPointerZone.get(win.id);
+        lastPointerZone.set(win.id, zone);
+        if (!busy && leavesBody(prevZone, zone)) win.webContents.send('pet:pointer-left');
+        const nextMs = !busy && zone === 'margin' ? (offBodyMs.get(win.id) ?? 0) + POINTER_POLL_MS : 0;
+        offBodyMs.set(win.id, nextMs);
+        const next = decideWindowIgnore(bounds, point, ignoring, busy, nextMs, inputRegions.get(win.id), margin);
+        if (next !== ignoring) setWindowIgnore(win, next);
+      }
     }, POINTER_POLL_MS);
-    return () => clearInterval(pointerTimer);
+  }
+
+  function unwatchWindow(win) {
+    visibleWindows.get(win)?.();
+    if (!visibleWindows.delete(win) || visibleWindows.size > 0) return;
+    clearInterval(pointerTimer);
+    pointerTimer = null;
+    stopTaskbarWatchdog();
   }
 
   /** 置顶看门狗：WS_EX_TOPMOST 位还在不代表真的在置顶带，低频重钉一次（总开关见 TOPMOST_WATCHDOG_ENABLED）。 */
@@ -250,25 +273,43 @@ function createWindows({
     // 页面级缩放与渲染端 CONFIG.scale 同源；show:false 的窗口 zoomFactor 不生效，须加载后设置
     win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(scale));
     setWindowIgnore(win, true);
-    win.on('show', () => keepOffTaskbar(win));
+    // 游戏中隐藏的窗口不再持续解码。保留遮挡时的正常播放，避免其它窗口经过时停顿。
+    win.on('hide', () => {
+      unwatchWindow(win);
+      if (!win.isDestroyed()) win.webContents.send('pet:display-hidden', true);
+    });
+    win.on('show', () => {
+      if (deltaMode.shouldHide(win)) win.hide();
+      else {
+        watchVisibleWindow(win);
+        win.webContents.send('pet:display-hidden', false);
+        keepOffTaskbar(win);
+      }
+    });
     win.once('ready-to-show', () => {
+      if (deltaMode.shouldHide(win)) return;
       keepOffTaskbar(win);
       win.showInactive();
     });
     // 兜底显示：paintWhenInitiallyHidden:false 时可能不产出首帧，ready-to-show 永不触发
     win.webContents.once('did-finish-load', () => {
       setTimeout(() => {
+        if (deltaMode.shouldHide(win)) {
+          if (!win.isDestroyed()) win.webContents.send('pet:display-hidden', true);
+          return;
+        }
         if (!win.isDestroyed() && !win.isVisible()) win.showInactive();
       }, 400);
     });
-    const stopPointerFallback = startPointerFallback(win);
-    const stopTopmostWatchdog = startTopmostWatchdog(win);
     win.on('closed', () => {
-      stopPointerFallback();
-      stopTopmostWatchdog();
-      windows.delete(pet.id);
-      petStates.delete(pet.id);
-      broadcastPetStates();
+      deltaMode.forget(win);
+      unwatchWindow(win);
+      // 重建时旧窗口的 closed 可能晚于同名新窗口的创建。
+      if (windows.get(pet.id) === win) {
+        windows.delete(pet.id);
+        petStates.delete(pet.id);
+        broadcastPetStates();
+      }
       lastRequestedBounds.delete(win.id);
       winMargins.delete(win.id);
       windowIgnore.delete(win.id);
@@ -312,7 +353,8 @@ function createWindows({
     const geo = deskGeometry();
     const scale = dpi.petScale();
     for (const pet of petsFromEnv()) windows.set(pet.id, createPetWindow(pet, geo, scale));
-    startTaskbarWatchdog();
+    if (process.platform === 'win32' && process.env.DSH_PET_APP_MODE === '1' && !process.env.DSH_PET_SMOKE)
+      deltaMode.start();
   }
 
   /**
@@ -322,14 +364,18 @@ function createWindows({
    * 位置时重建一次，主屏缩放自查发现缓存过期时也重建一次。
    */
   function closeAllPetWindows() {
-    for (const win of windows.values()) {
+    deltaMode.stop();
+    // 批量销毁前先摘下整批窗口，避免每个 closed 都向其余待销毁窗口广播一次。
+    const closing = [...windows.values()];
+    windows.clear();
+    for (const win of closing) {
+      unwatchWindow(win);
       try {
         win.destroy();
       } catch (e) {
         console.error('[dsh-pet-desktop-helper] window destroy failed:', String(e && e.message ? e.message : e));
       }
     }
-    windows.clear();
     petStates.clear();
     if (petStateTimer !== null) {
       clearTimeout(petStateTimer);
@@ -347,6 +393,7 @@ function createWindows({
     broadcastPetStates,
     keepOffTaskbar,
     stopTaskbarWatchdog,
+    stopGameMode: () => deltaMode.stop(),
     setPointerFallbackPaused: (paused) => {
       pointerFallbackPaused = paused;
     },

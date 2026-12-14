@@ -20,10 +20,12 @@ import {
   testHandler,
   type StandaloneServerOptions,
 } from '../standalone/server.ts';
-import { sendIcon } from '../standalone/server/respond.ts';
+import { sendIcon, sendJson } from '../standalone/server/respond.ts';
 import { readChatPanelScript } from '../standalone/chat-panel-asset.ts';
 import { readSettingsIcon } from '../standalone/icon.ts';
 import { settingsPage, settingsScript, settingsStyle } from '../standalone/settings-page.ts';
+import { ChatGPTFailure, type ChatGPTAccount } from '../standalone/chatgpt/account.ts';
+import { readBody } from '../host/http.ts';
 
 /** 路由依赖：安全校验、AI 处理器与两个页面的数据源，全部注入以脱离 Electron 测试。 */
 interface RouterDeps {
@@ -34,6 +36,8 @@ interface RouterDeps {
   landingPage(port: number): string;
   /** 对话面板脚本来源；缺省读包内 `lib/chat-panel.js`，测试可注入。 */
   chatPanelScript?: () => string | undefined;
+  chatgpt?: ChatGPTAccount;
+  chatgptUsage?: () => Promise<void>;
 }
 
 /**
@@ -56,6 +60,36 @@ export function startRouter(
     '/standalone-ai/test': tester,
     '/standalone-ai/models': models,
     '/standalone-ai/balance': balance,
+    '/standalone-ai/chatgpt': async (request, response) => {
+      response.setHeader('cache-control', 'no-store');
+      const service = deps.chatgpt;
+      if (!service) {
+        sendJson(response, 200, { available: false, message: '当前环境无法使用 ChatGPT 账号授权。' });
+        return;
+      }
+      if (request.method === 'GET') {
+        sendJson(response, 200, service.status());
+        return;
+      }
+      if (request.method !== 'POST' || request.headers['content-type']?.split(';')[0] !== 'application/json') {
+        rejectRequest(response, 405, '仅接受 JSON 授权操作');
+        return;
+      }
+      try {
+        const body = JSON.parse(await readBody(request)) as { action?: unknown; account?: unknown };
+        if (body?.action === 'connect' && (body.account === undefined || typeof body.account === 'string'))
+          await service.connect(body.account);
+        else if (body?.action === 'disconnect') await service.disconnect();
+        else if (body?.action === 'usage' && deps.chatgptUsage) await deps.chatgptUsage();
+        else {
+          rejectRequest(response, 400, '授权操作无效');
+          return;
+        }
+        sendJson(response, 200, service.status());
+      } catch (error) {
+        rejectRequest(response, 400, error instanceof ChatGPTFailure ? error.message : 'ChatGPT 授权操作未完成。');
+      }
+    },
   };
   let boundPort = 0;
 

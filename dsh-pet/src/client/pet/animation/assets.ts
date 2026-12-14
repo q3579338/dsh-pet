@@ -5,6 +5,8 @@
  * @module dsh-pet/src/client/pet/animation/assets
  */
 import { ROUTE_PATH } from '../../../shared/constants.ts';
+import { animationOutfitQuery } from '../../../shared/wardrobe.ts';
+import type { PetOutfit } from '../../../shared/wardrobe.ts';
 
 /** 素材地址的输入。 */
 export interface AssetSource {
@@ -18,6 +20,7 @@ export interface AssetSource {
   anim: string;
   /** 扩展名（含点，如 `.webm`）。 */
   ext: string;
+  outfit?: PetOutfit;
 }
 
 /**
@@ -29,5 +32,13 @@ export interface AssetSource {
 export function animationAssetUrl(source: AssetSource): string {
   if (source.cueUrl) return source.cueUrl;
   const root = source.assetRoot === '' ? source.id : source.assetRoot;
-  return ROUTE_PATH + '/thumb/' + encodeURIComponent(root) + '/' + encodeURIComponent(source.anim) + source.ext;
+  return (
+    ROUTE_PATH +
+    '/thumb/' +
+    encodeURIComponent(root) +
+    '/' +
+    encodeURIComponent(source.anim) +
+    source.ext +
+    animationOutfitQuery(root, source.outfit)
+  );
 }

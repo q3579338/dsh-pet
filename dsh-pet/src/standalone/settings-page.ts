@@ -17,6 +17,8 @@ import { DEFAULT_FONT, FONT_PRESETS } from '../shared/fonts.ts';
 import { DEFAULT_PHYSICS } from '../shared/physics.ts';
 import { DEFAULT_WEIGHTS } from '../shared/weights.ts';
 import { aiScript } from './settings-page/script/ai.ts';
+import { autosaveScript } from './settings-page/script/autosave.ts';
+import { chatgptScript } from './settings-page/script/chatgpt.ts';
 import { memoryScript } from './settings-page/script/memory.ts';
 import { avatarScript } from './settings-page/script/avatar.ts';
 import { bootScript } from './settings-page/script/boot.ts';
@@ -26,6 +28,8 @@ import { modelPickerScript } from './settings-page/script/model-picker.ts';
 import { overlayScript } from './settings-page/script/overlay.ts';
 import { petCardScript } from './settings-page/script/pet-card.ts';
 import { petsScript } from './settings-page/script/pets.ts';
+import { wardrobeScript } from './settings-page/script/wardrobe.ts';
+import { deltaGraphicsScript } from './settings-page/script/delta-graphics.ts';
 import { petSelectionScript } from './settings-page/script/pet-selection.ts';
 import { widgetsScript } from './settings-page/script/widgets.ts';
 import { settingsPage } from './settings-page/chrome.ts';
@@ -55,13 +59,17 @@ export const settingsScript = [
     weights: DEFAULT_WEIGHTS,
   }),
   widgetsScript(),
+  autosaveScript(),
   overlayScript(),
   avatarScript({ logoUrl: LOGO_URL, maxSide: AVATAR_MAX_SIDE_PX }),
   petCardScript(),
+  wardrobeScript(),
+  deltaGraphicsScript(),
   petsScript(),
   petSelectionScript(),
   globalsScript(),
   modelPickerScript(),
+  chatgptScript(),
   aiScript(),
   memoryScript(),
   bootScript(),

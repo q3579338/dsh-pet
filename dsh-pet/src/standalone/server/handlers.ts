@@ -10,6 +10,7 @@ import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { rejectRequest } from '../request-security.ts';
 import type { ModelDiscoveryInput } from '../ai-provider/types.ts';
 import { sendJson } from './respond.ts';
+import { AI_PROTOCOLS, type StandaloneAiPublicSettings } from '../ai-config.ts';
 
 /** 读完请求体并解析成 JSON；空体当作空对象。 */
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
@@ -154,7 +155,7 @@ export function balanceHandler(
       typeof body !== 'object' ||
       Array.isArray(body) ||
       Object.keys(body).some((key) => key !== 'protocol') ||
-      (raw.protocol !== undefined && !['codex', 'workbuddy', 'openai-compatible', 'anthropic'].includes(raw.protocol))
+      (raw.protocol !== undefined && !AI_PROTOCOLS.includes(raw.protocol as StandaloneAiPublicSettings['protocol']))
     ) {
       sendJson(res, 400, { ok: false, reason: 'bad-request', message: '查询来源无效。' });
       return;

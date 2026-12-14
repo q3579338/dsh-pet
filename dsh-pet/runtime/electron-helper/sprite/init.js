@@ -16,9 +16,12 @@ Object.assign(PetSprite.prototype, {
     this.weights = pet.animationWeights;
     this.front = 0; // 0 = A, 1 = B
     this.pending = null;
-    this.gen = 0;
     this.anim = this.animations.idle[0] ?? '';
-    this.once = true;
+    this.activeAnim = null;
+    this.displayHidden = false;
+    this.disposed = false;
+    this.mediaRetry = null;
+    this.loadFailures = 0;
     // 播放回执：当前正在播的第三方点播编号（null = 自播动画，不上报）。单独一个字段是因为
     // 动画名分不出「这一段该不该上报」——菜单点播与第三方 /anim 可以播同名动画。
     this.playback = null;
@@ -83,6 +86,7 @@ Object.assign(PetSprite.prototype, {
     this.envTimer = null;
     this.prevTick = 0;
     // 说话（碎碎念/命令气泡/对话回复）：文本与配图由容器统一轮询 /state 后经 showWhisper 送进来。
+    this.popTimer = null;
     this.whisperOn = false;
     this.whisperTimer = null;
     this.whisperView = null;
@@ -156,7 +160,8 @@ Object.assign(PetSprite.prototype, {
     for (const v of [this.videoA, this.videoB]) {
       v.muted = true;
       v.playsInline = true;
-      v.autoplay = true;
+      v.autoplay = false;
+      v.preload = 'auto';
     }
     this.hit = document.createElement('div');
     this.hit.className = 'pet-hit';
@@ -280,7 +285,7 @@ Object.assign(PetSprite.prototype, {
     // 主进程兜底：宠物自己走开、或窗口被别的窗口接走时页面收不到 mousemove，提示会一直亮着；
     // 主进程按光标轮询判定「刚离开身体」后通知这里收起（setTip 幂等，与 mousemove 判定不冲突）。
     if (window.petBridge && typeof window.petBridge.onPointerLeft === 'function') {
-      window.petBridge.onPointerLeft(() => this.setTip(false));
+      this.offPointer = window.petBridge.onPointerLeft(() => this.setTip(false));
     }
 
     this.subscribeCollision();
@@ -295,7 +300,7 @@ Object.assign(PetSprite.prototype, {
     this.throwState = null; // 飞行中的实时状态（被撞查询 / 其它窗碰撞检测时上报用）
     this.pressScoreFired = false; // 按下瞬间已触发过积分（pointerdown 即触发；click 据此不重复弹，同浏览器）
     if (window.petBridge && window.petBridge.onFlightStates) {
-      window.petBridge.onFlightStates((states) => {
+      this.offFlights = window.petBridge.onFlightStates((states) => {
         if (!states || typeof states !== 'object') return;
         const next = {};
         for (const pid of Object.keys(states)) {
@@ -313,7 +318,7 @@ Object.assign(PetSprite.prototype, {
         }
         this.others = next;
       });
-      window.petBridge.onPetHit((payload) => {
+      this.offHit = window.petBridge.onPetHit((payload) => {
         const vx = Number(payload && payload.vx);
         const vy = Number(payload && payload.vy);
         if (Number.isFinite(vx) && Number.isFinite(vy)) this.onDeskHit(toLocal(vx), toLocal(vy));

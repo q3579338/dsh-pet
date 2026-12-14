@@ -170,6 +170,15 @@ describe('sendFile —— Range 应答', () => {
     assert.equal(Buffer.from(await response.arrayBuffer()).length, payload.length);
   });
 
+  test('视频初始整段 Range 仍返回 206 和完整实体', async () => {
+    for (const range of ['bytes=0-', 'bytes=0-999', 'bytes=-1200']) {
+      const response = await fetch(base, { headers: { range } });
+      assert.equal(response.status, 206);
+      assert.equal(response.headers.get('content-range'), 'bytes 0-999/1000');
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), payload);
+    }
+  });
+
   test('单段区间：bytes=100-199 → 206，只回这 100 字节', async () => {
     const response = await fetch(base, { headers: { range: 'bytes=100-199' } });
     assert.equal(response.status, 206);

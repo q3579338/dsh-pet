@@ -73,7 +73,7 @@ Object.assign(PetSprite.prototype, {
     // 完整状态一次捎带：size/bottomPad 让静止宠物从首帧起就登记进碰撞站场；
     // vx/vy 带当前速度（飞行中实时值、静止/拖拽 = 0），避免落地后残留旧速度干扰碰撞动量。
     const fly = this.throwState;
-    window.petBridge.setBounds(
+    const bounds = [
       toScreen(fit.x + VIEW.x),
       toScreen(fit.y + VIEW.y),
       toScreen(fit.width),
@@ -88,6 +88,11 @@ Object.assign(PetSprite.prototype, {
       // 偏移变大，只能按上报值算，不能按「窗口宽/4」反推（见 spriteHitRect）。
       toScreen(fit.offsetX),
       toScreen(fit.offsetY),
-    );
+    ];
+    // 视频按帧推进，窗口按整数坐标移动。静止起步、收尾和相邻重复像素无需跨进程广播。
+    // 包含速度与边缘偏移，落地速度归零或跨屏改变命中区时仍会同步。
+    if (this.sentBounds && bounds.every((n, i) => n === this.sentBounds[i])) return;
+    this.sentBounds = bounds;
+    window.petBridge.setBounds(...bounds);
   },
 });

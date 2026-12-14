@@ -25,9 +25,15 @@ export function createSquashDriver(o: { facing: () => 'left' | 'right' }): Squas
   let frame: number | null = null;
   /** 世代号：每次开始或停止都 +1，迟到的帧据此自弃。 */
   let token = 0;
+  let target: { el: HTMLVideoElement; origin: string } | null = null;
 
   const stop = (): void => {
     token += 1;
+    if (target) {
+      target.el.style.transformOrigin = target.origin;
+      target.el.style.transform = o.facing() === 'right' ? 'scaleX(-1)' : '';
+      target = null;
+    }
     if (frame !== null) {
       cancelAnimationFrame(frame);
       frame = null;
@@ -36,10 +42,10 @@ export function createSquashDriver(o: { facing: () => 'left' | 'right' }): Squas
 
   const start = (el: HTMLVideoElement, depth: number = SQ_SQUASH): void => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    token += 1;
+    stop();
     const current = token;
-    if (frame !== null) cancelAnimationFrame(frame);
     const origin = el.style.transformOrigin;
+    target = { el, origin };
     el.style.transformOrigin = 'bottom';
     const t0 = performance.now();
     const step = (): void => {
@@ -52,6 +58,7 @@ export function createSquashDriver(o: { facing: () => 'left' | 'right' }): Squas
         return;
       }
       frame = null;
+      target = null;
       el.style.transformOrigin = origin;
       // 恢复纯镜像；若期间换源重置过 transform，也以镜像为准。
       el.style.transform = o.facing() === 'right' ? 'scaleX(-1)' : '';

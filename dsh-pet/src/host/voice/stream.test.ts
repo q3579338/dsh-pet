@@ -20,6 +20,7 @@ function gate() {
 async function withStream(
   render: (input: SynthInput) => AsyncIterable<Uint8Array>,
   run: (service: VoiceService) => Promise<void>,
+  prune?: Parameters<typeof createVoiceService>[0]['prune'],
 ): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), 'bigfish-stream-'));
   registerVoiceProvider({
@@ -32,7 +33,7 @@ async function withStream(
     },
   });
   try {
-    await run(createVoiceService({ userRoot: root, configuredVoice: () => 'stream/a' }));
+    await run(createVoiceService({ userRoot: root, configuredVoice: () => 'stream/a', prune }));
   } finally {
     resetVoiceProviders();
     await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
@@ -93,6 +94,156 @@ test('关闭一个流不取消另一订阅；最后一个订阅取消立即中�
       second.dispose();
       assert.equal(upstream?.aborted, true);
       final.open();
+    },
+  );
+});
+
+test('缓存逐文件清理不拖住流的末尾或下一句，连续落盘合并补扫并容忍清理失败', async () => {
+  const release = gate();
+  const retried = gate();
+  let scans = 0;
+  await withStream(
+    async function* () {
+      yield new Uint8Array([1]);
+    },
+    async (service) => {
+      const abort = new AbortController();
+      const timeout = setTimeout(() => abort.abort(), 2000);
+      try {
+        const first = await service.stream!({ text: '首句' }, abort.signal);
+        assert.ok(first.ok && 'stream' in first);
+        for await (const chunk of first.stream) assert.equal(chunk.length, 1);
+        for (const text of ['下一句', '第三句']) {
+          const next = await service.speak({ text }, abort.signal);
+          assert.ok(next.ok);
+          assert.deepEqual([...(await readFile(next.file))], [1]);
+        }
+        assert.equal(scans, 1);
+        release.open();
+        await retried.ready;
+        assert.equal(scans, 2);
+      } finally {
+        clearTimeout(timeout);
+        release.open();
+      }
+    },
+    async () => {
+      scans++;
+      if (scans === 1) {
+        await release.ready;
+        throw new Error('磁盘忙');
+      }
+      retried.open();
+      return 0;
+    },
+  );
+});
+
+test('即时语音在普通播报结束前收到首包，普通播报仍串行且全局有界', async () => {
+  const firstStarted = gate();
+  const firstDone = gate();
+  const started: string[] = [];
+  await withStream(
+    async function* ({ text }) {
+      started.push(text);
+      if (text === '正在播报') {
+        firstStarted.open();
+        await firstDone.ready;
+      }
+      yield new Uint8Array([1]);
+    },
+    async (service) => {
+      const first = service.speak({ text: '正在播报' });
+      let next: ReturnType<VoiceService['speak']> | undefined;
+      try {
+        await firstStarted.ready;
+        next = service.speak({ text: '等待播报' });
+        const live = await service.stream!({ text: '现在就回答' }, AbortSignal.timeout(1000));
+        assert.ok(live.ok && 'stream' in live);
+        for await (const chunk of live.stream) assert.deepEqual(chunk, new Uint8Array([1]));
+        assert.deepEqual(started, ['正在播报', '现在就回答']);
+      } finally {
+        firstDone.open();
+        await Promise.all([first, next]);
+      }
+      assert.deepEqual(started, ['正在播报', '现在就回答', '等待播报']);
+    },
+  );
+});
+
+test('两路都忙时下一段交给先空出的连接，不等仍在合成的长句', async () => {
+  const long = gate();
+  const short = gate();
+  const started: string[] = [];
+  await withStream(
+    async function* ({ text }) {
+      started.push(text);
+      yield new Uint8Array([1]);
+      if (text === '长句') await long.ready;
+      if (text === '短句') await short.ready;
+    },
+    async (service) => {
+      const first = await service.stream!({ text: '长句' });
+      const second = await service.stream!({ text: '短句' });
+      assert.ok(first.ok && 'stream' in first && second.ok && 'stream' in second);
+      const abort = new AbortController();
+      const timeout = setTimeout(() => abort.abort(), 2000);
+      try {
+        // 先观察到一个请求因限额被拒绝，就能确定另一个确实已排队。
+        const pending = ['下句甲', '下句乙'].map((text) => service.stream!({ text }, abort.signal));
+        const busy = await Promise.race(pending);
+        assert.ok(!busy.ok && busy.reason === 'voice-busy');
+        assert.deepEqual(started, ['长句', '短句']);
+        short.open();
+        const next = (await Promise.all(pending)).find((result) => result.ok);
+        assert.ok(next?.ok && 'stream' in next);
+        for await (const chunk of next.stream) assert.deepEqual(chunk, new Uint8Array([1]));
+        assert.equal(started.length, 3);
+      } finally {
+        clearTimeout(timeout);
+        long.open();
+        short.open();
+        for await (const chunk of first.stream) assert.equal(chunk.length, 1);
+        for await (const chunk of second.stream) assert.equal(chunk.length, 1);
+      }
+    },
+  );
+});
+
+test('打断尚在排队的旧段立即归还名额，新回复能在两条连接仍忙时入队', async () => {
+  const finish = gate();
+  const started: string[] = [];
+  await withStream(
+    async function* ({ text }) {
+      started.push(text);
+      yield new Uint8Array([1]);
+      await finish.ready;
+    },
+    async (service) => {
+      const first = await service.stream!({ text: '在播甲' });
+      const second = await service.stream!({ text: '在播乙' });
+      assert.ok(first.ok && 'stream' in first && second.ok && 'stream' in second);
+      try {
+        const abort = new AbortController();
+        const stale = ['旧段甲', '旧段乙'].map((text) => service.stream!({ text }, abort.signal));
+        const busy = await Promise.race(stale);
+        assert.ok(!busy.ok && busy.reason === 'voice-busy');
+        abort.abort();
+        assert.ok((await Promise.all(stale)).every((result) => !result.ok));
+        const fresh = ['新段甲', '新段乙'].map((text) => service.stream!({ text }));
+        const full = await Promise.race(fresh);
+        assert.ok(!full.ok && full.reason === 'voice-busy');
+        finish.open();
+        const next = (await Promise.all(fresh)).find((result) => result.ok);
+        assert.ok(next?.ok && 'stream' in next);
+        for await (const chunk of next.stream) assert.equal(chunk.length, 1);
+        assert.equal(started.length, 3);
+        assert.match(started[2], /^新段/u);
+      } finally {
+        finish.open();
+        for await (const chunk of first.stream) assert.equal(chunk.length, 1);
+        for await (const chunk of second.stream) assert.equal(chunk.length, 1);
+      }
     },
   );
 });

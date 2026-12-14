@@ -34,7 +34,14 @@ export function parseWorkBuddyModels(value: unknown): DiscoveredModel[] {
   for (const raw of value.slice(0, 500)) {
     if (!raw || typeof raw !== 'object' || !('id' in raw) || !validWorkBuddyModel(raw.id) || seen.has(raw.id)) continue;
     seen.add(raw.id);
-    models.push({ id: raw.id, name: 'name' in raw && typeof raw.name === 'string' ? raw.name.slice(0, 150) : raw.id });
+    const rate = 'creditMultiplier' in raw ? raw.creditMultiplier : undefined;
+    models.push({
+      id: raw.id,
+      name: 'name' in raw && typeof raw.name === 'string' ? raw.name.slice(0, 150) : raw.id,
+      ...(typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 && rate < 1000
+        ? { creditMultiplier: rate }
+        : {}),
+    });
   }
   if (!models.length) throw new WorkBuddyFailure('WorkBuddy 没有返回可用的内置模型，请检查登录。');
   return models;

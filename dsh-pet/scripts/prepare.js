@@ -65,6 +65,10 @@ const keep = [
   // 角色参考图：/character 的包内兜底只读 `<素材根>-character.<ext>`，漏发则第三方拿不到官方参考图。
   // 新增内置角色时在这里补一行（文件名里的素材根跟着角色走）。
   'assets/main-character.png',
+  'assets/wardrobe',
+  'assets/pet-playback',
+  'assets/pet-catalog.json',
+  'assets/pet-catalog',
   'scripts/ensure-electron.mjs',
   'cordis.patch.yml',
 ];

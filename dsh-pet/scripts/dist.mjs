@@ -9,13 +9,61 @@
  * @module dsh-pet/scripts/dist
  */
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { unzipSync } from 'fflate';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { prepareBundledPets } from './prepare-bundled-pets.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
+
+/** Missing wardrobe videos would otherwise fall back to the original outfit during play. */
+function verifyWardrobe() {
+  const wardrobe = join(root, 'assets', 'wardrobe');
+  const motions = readdirSync(join(root, 'assets', 'webm')).filter((name) => name.endsWith('.webm'));
+  const styles = readdirSync(wardrobe)
+    .filter((name) => name.endsWith('.png') && name !== 'original.png')
+    .map((name) => name.slice(0, -4));
+  for (const style of styles) {
+    const directory = join(wardrobe, 'actions', style);
+    const bundled = new Set(readdirSync(directory));
+    const missing = motions.filter((name) => !bundled.has(name) || statSync(join(directory, name)).size < 1000);
+    if (missing.length) throw new Error(`服装 ${style} 缺少动作素材：${missing.join('、')}`);
+  }
+  console.log(`[dist] 已核对 ${styles.length} 套服装 × ${motions.length} 个动作`);
+}
+
+/** The shipped ZIPs are stable install sources. Verify every enhanced clip against them. */
+function verifyPlayback() {
+  const assets = join(root, 'assets');
+  const { packs } = JSON.parse(readFileSync(join(assets, 'pet-catalog.json'), 'utf8'));
+  const directory = join(assets, 'pet-playback');
+  const index = JSON.parse(readFileSync(join(directory, 'index.json'), 'utf8'));
+  const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  let count = 0;
+  for (const pack of packs.filter((entry) => entry.bundled)) {
+    const files = unzipSync(readFileSync(join(assets, 'pet-bundled', pack.file)), {
+      filter: ({ name }) => name.startsWith(pack.id + '-animation/') && name.endsWith('.webm'),
+    });
+    for (const [name, bytes] of Object.entries(files)) {
+      const clip = index[name];
+      if (
+        !clip ||
+        clip.sourceBytes !== bytes.length ||
+        clip.sourceSha256 !== digest(bytes) ||
+        clip.playbackSha256 !== digest(readFileSync(join(directory, name)))
+      ) {
+        throw new Error('内置动画校验失败：' + name);
+      }
+      count++;
+    }
+  }
+  if (!count || count !== Object.keys(index).length) throw new Error('内置动画目录与角色包不一致');
+  console.log('[dist] 已逐项核对内置角色动画 ' + count + ' 段');
+}
 
 /** Electron 可执行文件相对解压目录的路径（按平台）。 */
 const ELECTRON_REL =
@@ -61,6 +109,9 @@ if (target !== 'dir') {
 }
 
 const electronDist = resolveElectronDist();
+verifyWardrobe();
+await prepareBundledPets(root);
+verifyPlayback();
 /** mirror 默认 npmmirror：本机 github.com 不通；CI 上可用环境变量覆盖成官方源 */
 const env = {
   ...process.env,
@@ -86,6 +137,7 @@ console.log(`[dist] target:        win:${target}`);
 const cli = join(root, 'node_modules', 'electron-builder', 'out', 'cli', 'cli.js');
 const args = [cli, '--win', target];
 if (electronDist) args.push(`--config.electronDist=${electronDist}`);
+if (process.env.DSH_PET_DIST_OUTPUT) args.push(`--config.directories.output=${process.env.DSH_PET_DIST_OUTPUT}`);
 const child = spawn(process.execPath, args, {
   cwd: root,
   env,

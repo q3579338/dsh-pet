@@ -165,9 +165,10 @@ export function sendFile(req: IncomingMessage, res: ServerResponse, file: string
       return;
     }
     if (decision !== null) {
-      // 命中区间：createReadStream 不能从中途开始，所以按 start/end 重开；长度用 fstat 的总长算，与切片一致
-      stream.destroy();
-      const ranged = createReadStream(file, { start: decision.start, end: decision.end });
+      // Chromium 首次播放常用 bytes=0-。整段沿用已打开的流，避免重复打开或解包同一个文件。
+      const whole = decision.start === 0 && decision.end === totalBytes - 1;
+      if (!whole) stream.destroy();
+      const ranged = whole ? stream : createReadStream(file, { start: decision.start, end: decision.end });
       res.writeHead(206, {
         'content-type': contentType,
         'content-length': decision.end - decision.start + 1,
@@ -176,8 +177,10 @@ export function sendFile(req: IncomingMessage, res: ServerResponse, file: string
         'cache-control': 'public, max-age=3600',
       });
       ranged.pipe(res);
-      ranged.on('error', () => res.destroy());
-      res.on('close', () => ranged.destroy());
+      if (!whole) {
+        ranged.on('error', () => res.destroy());
+        res.on('close', () => ranged.destroy());
+      }
       return;
     }
     res.writeHead(200, {

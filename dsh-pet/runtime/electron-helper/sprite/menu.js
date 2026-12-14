@@ -169,6 +169,7 @@ Object.assign(PetSprite.prototype, {
       else if (moved === true && playbackId) this.reportPlayback(playbackId, 'failed', 'busy');
       return;
     }
+    this.stopMove();
     this.playOnce(leaf.anim, playbackId);
   },
 

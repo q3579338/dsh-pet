@@ -75,12 +75,14 @@ export function createCardAnimation(rt: CardAnimationRuntime) {
       chatBubbleVisible: input.chatBubbleVisible,
       clearCuePlayback: () => input.setCuePlayback(null),
       onFrontReady: (el) => {
+        live.current.squash.stop();
         // 点击 Q 弹要等新动画就位后才压，压的是新首帧。
         if (pendingSquash.current) {
           pendingSquash.current = false;
           live.current.squash.start(el);
         }
         if (live.current.walk.hasPending()) live.current.walk.start(el);
+        else live.current.walk.stop();
       },
       onEnded: (cue) => live.current.flow?.applyEndedCue(cue),
       isDragging: () => live.current.drag.isActive(),
@@ -90,12 +92,13 @@ export function createCardAnimation(rt: CardAnimationRuntime) {
     live.current.ownAnim = ownAnim;
 
     const { anim, cuePlayback, once, seq } = card.state;
+    const outfit = cfgRef.current.outfit;
 
     // 状态驱动播放。
     useEffect(() => {
       ownAnim.switchTo(anim, once, cuePlayback);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖由 anim/once/seq/cuePlayback 的换源身份决定；ownAnim 是稳定引用，补它没有意义
-    }, [anim, once, seq, cuePlayback]);
+    }, [anim, once, seq, cuePlayback, outfit]);
 
     useEffect(() => {
       // 槽对象身份稳定（useRef 一次），字段每渲染就地更新；捕获一份给清理用，避免读 .current。

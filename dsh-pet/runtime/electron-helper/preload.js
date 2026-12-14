@@ -8,6 +8,12 @@
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
+function subscribe(channel, cb) {
+  const listener = (_event, value) => cb(value);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
 contextBridge.exposeInMainWorld('petBridge', {
   ...(process.argv.includes('--codex-companion-chat')
     ? {
@@ -72,13 +78,13 @@ contextBridge.exposeInMainWorld('petBridge', {
   },
   // 宠物间碰撞（跨窗 broker）：位置与速度随 setBounds 捎带，主进程汇聚后广播；被撞方收 pet:hit 后按新初速抛出。
   onFlightStates(cb) {
-    ipcRenderer.on('pet:flight-states', (e, states) => cb(states));
+    return subscribe('pet:flight-states', cb);
   },
   reportCollide(targetId, vx, vy) {
     ipcRenderer.send('pet:collide-result', { targetId, vx, vy });
   },
   onPetHit(cb) {
-    ipcRenderer.on('pet:hit', (e, payload) => cb(payload));
+    return subscribe('pet:hit', cb);
   },
   // 显示器热更新：分辨率/缩放变化、插拔屏、旋转后主进程重算并推来桌面几何（屏幕坐标），
   // 渲染端就地重挂视口与边界。
@@ -88,6 +94,15 @@ contextBridge.exposeInMainWorld('petBridge', {
   // 主进程兜底：宠物自己走开、或窗口被别的窗口接走时，渲染端收不到 mousemove，悬浮提示会一直亮着；
   // 主进程按光标轮询判定「刚离开身体」后通知这里收起。
   onPointerLeft(cb) {
-    ipcRenderer.on('pet:pointer-left', () => cb());
+    return subscribe('pet:pointer-left', cb);
+  },
+  onOutfit(cb) {
+    return subscribe('pet:outfit', cb);
+  },
+  onDisplayHidden(cb) {
+    return subscribe('pet:display-hidden', cb);
+  },
+  onGameMode(cb) {
+    ipcRenderer.on('pet:game-mode', (_event, active) => cb(active === true));
   },
 });

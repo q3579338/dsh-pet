@@ -13,6 +13,8 @@ import type { AiRuntime } from './types.ts';
 import { codexTextStream } from '../codex/transport.ts';
 import { CodexFailure } from '../codex/errors.ts';
 import { WorkBuddyFailure } from '../workbuddy/executable.ts';
+import { ChatGPTFailure } from '../chatgpt/account.ts';
+import { chatGPTTextStream } from '../chatgpt/inference.ts';
 
 /** 本层自己写的固定文案：只有这些能原样透出给调用方。 */
 const OWN_MESSAGES: readonly string[] = [
@@ -23,6 +25,11 @@ const OWN_MESSAGES: readonly string[] = [
 
 /** 把传输层异常归一成可示人的错误；鉴权失败顺带置位暂停，等用户重新保存设置。 */
 function normalizeFailure(runtime: AiRuntime, controller: AbortController, error: unknown): Error {
+  if (runtime.store.current().protocol === 'chatgpt') {
+    if (controller.signal.aborted) return new ChatGPTFailure('ChatGPT 回复已停止或超时，请重试。');
+    if (error instanceof ChatGPTFailure) return error;
+    return new ChatGPTFailure('ChatGPT 暂未能回复，请检查账号授权与模型。');
+  }
   if (runtime.store.current().protocol === 'workbuddy') {
     if (controller.signal.aborted) return new WorkBuddyFailure('WorkBuddy 回复已停止或超时，请重试。');
     return error instanceof WorkBuddyFailure
@@ -72,7 +79,11 @@ export function createTextStream(
           ? () => {
               throw new WorkBuddyFailure('当前 WorkBuddy 接入只支持文字，请切回 Codex 发送附图。');
             }
-          : undefined,
+          : settings.protocol === 'chatgpt'
+            ? () => {
+                throw new ChatGPTFailure('ChatGPT 账号接入当前支持文字对话。');
+              }
+            : undefined,
     );
     if (callerSignal?.aborted) throw new Error('Standalone AI request cancelled.');
     if (runtime.active) throw new Error('Standalone AI is busy. Please wait.');
@@ -86,7 +97,16 @@ export function createTextStream(
         ? codexTextStream(settings, request, controller.signal, runtime.codexConnection)
         : settings.protocol === 'workbuddy'
           ? runtime.workbuddy!.stream(settings.model, request, controller.signal, settings.maxTokens)
-          : sdkTextStream(settings, request, controller.signal, runtime.fetcher);
+          : settings.protocol === 'chatgpt'
+            ? chatGPTTextStream(
+                runtime.chatgpt!,
+                settings.model,
+                settings.chatgptEffort,
+                request,
+                controller.signal,
+                runtime.fetcher,
+              )
+            : sdkTextStream(settings, request, controller.signal, runtime.fetcher);
     const iterator = transport[Symbol.asyncIterator]();
     let emitted = 0;
     let events = 0;

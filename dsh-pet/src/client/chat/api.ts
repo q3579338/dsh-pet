@@ -260,7 +260,7 @@ export async function sendMessage(
   text: string,
   attachment?: ChatAttachment,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  // surface=any：对话窗口不看渲染结果，隐藏（display: none）的宠物也应当能对话
+  // 对话面板已按宿主筛选对象，独立版和 DSH 共用发送接口。
   const url = ROUTE_PATH + '/chat?pet=' + encodeURIComponent(petId) + '&surface=any';
   const result = await sendChat(url, text, attachment);
   return result.ok ? { ok: true } : { ok: false, message: result.message ?? result.reason };
@@ -316,8 +316,8 @@ export interface OrphanHistory {
  * @returns 每个残留分桶一条；没有残留时是空列表。
  * @throws 请求失败时。
  */
-export async function fetchOrphans(): Promise<OrphanHistory[]> {
-  const res = await fetch(ROUTE_PATH + '/chat/memory', { cache: 'no-store' });
+export async function fetchOrphans(signal?: AbortSignal): Promise<OrphanHistory[]> {
+  const res = await fetch(ROUTE_PATH + '/chat/memory', { cache: 'no-store', signal });
   if (!res.ok) throw new Error('chat/memory HTTP ' + res.status);
   const body = (await res.json()) as { orphans?: unknown };
   const raw = Array.isArray(body.orphans) ? body.orphans : [];

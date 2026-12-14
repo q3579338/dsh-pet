@@ -8,104 +8,231 @@
 'use strict';
 
 Object.assign(PetSprite.prototype, {
+  applyOutfit(change) {
+    if (this.disposed || this.assetRoot !== 'main' || change?.id !== this.pet.id) return;
+    const outfit = change.outfit;
+    if (outfit === (this.pet.outfit || 'original')) return;
+    this.pet.outfit = outfit;
+    // Do not cancel or repeat an explicit playback or interrupt a walk.
+    // Its successor will always read the updated outfit.
+    if (
+      this.playback ||
+      this.pending?.playbackId ||
+      this.pendingMove ||
+      this.moveRef != null ||
+      this.throwRef != null ||
+      this.dragState?.active ||
+      this.frozen
+    )
+      return;
+    const next = this.pending ? this.anim : this.activeAnim;
+    const front = this.front === 0 ? this.videoA : this.videoB;
+    if (next) this.switchTo(next, this.pending?.once ?? !front?.loop);
+  },
+
   switchTo(next, nextOnce, playbackId, url) {
-    if (!next) return;
+    if (!next || this.disposed) return;
+    if (this.mediaRetry != null) window.clearTimeout(this.mediaRetry);
+    this.mediaRetry = null;
     if (
       this.chatActionHold &&
       (this.chatActionHold.name !== next || (playbackId && this.chatActionHold.playbackId !== playbackId))
     )
       this.chatActionHold = null;
-    // 「当前在播哪一段」只在这里写：ended 分流、回空闲补丁、随机链避重都读它。
-    // 交给调用方维护时 switchTo(x, false) 会留下过期值，events.js 判「是不是工作动画」就永远不成立。
+    // 事件分流立刻看到新请求，加载失败时恢复真正的前台动作。
     this.anim = next;
-    this.once = !nextOnce;
+    const src =
+      url ||
+      this.assetBase +
+        encodeURIComponent(next) +
+        (S.ANIMATION_EXT || '.webm') +
+        S.animationOutfitQuery(this.assetRoot, this.pet.outfit);
     const pending = this.pending;
-    if (pending && pending.anim === next && pending.once === nextOnce) {
+    if (pending && pending.src === src && pending.once === nextOnce) {
       // 防重命中（单动画点击时目标=当前动画，不重播）：仍消费 Q 弹标记，压当前前台视频，
       // 保证「点击唯一动画」时挤压反馈不丢（与浏览器同构）。
       if (this.pendingSquash) {
         this.pendingSquash = false;
         this.startSquash(this.front === 0 ? this.videoA : this.videoB);
       }
-      // 这次点播的目标本来就在播（没换源但确实在播）→ 如实回 playing，否则调用方只能干等 timeout
-      if (playbackId) {
-        this.playback = playbackId;
-        this.reportPlayback(playbackId, 'playing');
+      if (playbackId && pending.playbackId !== playbackId) {
+        if (pending.playbackId) this.reportPlayback(pending.playbackId, 'cancelled', 'superseded');
+        pending.playbackId = playbackId;
       }
       return;
     }
-    const gen = ++this.gen;
-    this.pending = { anim: next, once: nextOnce, gen };
-    const target = this.front === 0 ? this.videoB : this.videoA;
-    const el = target;
-    if (!el) return;
-    // 素材地址两条路：url 形态直接用第三方给的完整地址（宿主已把 scheme 卡在 http/https，
-    // 不经 bridge、也不拼 BASE）；name 形态按「素材根 + 名字」拼。
-    el.src = url || this.assetBase + encodeURIComponent(next) + (S.ANIMATION_EXT || '.webm');
+    if (pending) {
+      this.clearPendingSwap();
+      if (this.pendingMove === pending.move) this.pendingMove = null;
+      if (pending.playbackId && pending.playbackId !== playbackId) {
+        this.reportPlayback(pending.playbackId, 'cancelled', 'superseded');
+      }
+    }
+    const el = this.front === 0 ? this.videoB : this.videoA;
+    if (!el) {
+      if (playbackId) this.reportPlayback(playbackId, 'failed', 'asset-load');
+      return;
+    }
+    const swap = { src, once: nextOnce, playbackId, cleanup, move: this.pendingMove };
+    let cancelFrame;
+    this.pending = swap;
     el.loop = !nextOnce;
     el.muted = true;
-    el.autoplay = true;
+    el.autoplay = false;
+    el.preload = 'auto';
     el.playsInline = true;
-    el.onended = nextOnce ? () => this.handleEnded() : () => this.restartLoop(el);
-    // 加载兜底（同浏览器端 10s 超时）：素材加载失败或卡住时必须释放 pending，否则它永久挂起——
-    // 相同目标会被防重分支吞掉、不同目标靠 gen 覆盖，表现就是「点了没反应」。
+    el.onended = null;
     const loadGuard = (why) => {
-      if (!this.pending || this.pending.gen !== gen) return;
-      this.pending = null;
+      if (this.pending !== swap) return;
+      this.clearPendingSwap();
+      S.releaseVideo(el);
+      if (this.pendingMove === swap.move) this.pendingMove = null;
+      this.pendingSquash = false;
+      this.chatActionHold = null;
+      this.anim = this.activeAnim || '';
       console.warn('[dsh-pet] 素材加载失败 pet=' + this.pet.id + ' anim=' + next + '：' + why + '（已释放本次切换）');
-      // 播放回执：这一段没能播起来 → 如实回 failed（而不是让调用方干等到 timeout）
-      if (playbackId) {
-        if (this.playback === playbackId) this.playback = null;
-        this.reportPlayback(playbackId, 'failed', why === 'video error' ? 'decode-error' : 'asset-load');
+      if (swap.playbackId) {
+        this.reportPlayback(swap.playbackId, 'failed', why);
+      }
+      const old = this.front === 0 ? this.videoA : this.videoB;
+      // 原来那段在等新片时可能已经播完。坏片不能让角色卡在末帧。
+      // 入睡、叫醒过渡失败时，旧视频可能还在无限循环，不能只等 ended。
+      const sleepTransition = this.sleeping && (this.sleepPhase === 'start' || this.sleepPhase === 'end');
+      if (sleepTransition || !old?.src || old.ended || old.error || (old.paused && !this.frozen)) {
+        if (old?.ended && this.playback) {
+          this.reportPlayback(this.playback, 'ended');
+          this.playback = null;
+        }
+        this.recoverAnimation();
       }
     };
-    const loadTimer = window.setTimeout(() => loadGuard('10s 超时'), 10000);
-    el.onerror = () => {
-      window.clearTimeout(loadTimer);
-      loadGuard('video error');
-    };
-    el.load();
+    const onError = () => loadGuard('decode-error');
     const onReady = () => {
-      el.removeEventListener('loadeddata', onReady);
-      window.clearTimeout(loadTimer);
-      el.onerror = null;
-      if (this.pending && this.pending.gen !== gen) return;
+      if (this.pending !== swap) return;
+      this.clearPendingSwap();
+      const id = swap.playbackId;
       const old = this.front === 0 ? this.videoA : this.videoB;
+      this.stopSquash();
+      if (this.moveRef != null && !swap.move) this.stopMove();
       el.classList.add('is-front');
       if (old && old !== el) {
         old.classList.remove('is-front');
-        old.onended = null;
-        old.pause();
+        S.releaseVideo(old);
         // 被换下去的那一段若属第三方点播且没播完 → 如实回 cancelled（被新点播顶掉由宿主受理时标记，
         // 这里补的是点击/拖拽/碎碎念/余额/工作状态/空闲回收这类非点播打断）。
-        if (this.playback && this.playback !== playbackId) {
+        if (this.playback && this.playback !== id) {
           this.reportPlayback(this.playback, 'cancelled', 'superseded');
         }
       }
       this.front = this.front === 0 ? 1 : 0;
-      this.pending = null;
-      this.playback = playbackId || null;
+      this.playback = id || null;
+      this.activeAnim = next;
+      this.loadFailures = 0;
+      el.loop = !swap.once;
+      if (id && this.chatActionHold?.playbackId === id) this.chatActionHold.startedAt = Date.now();
+      const onEnded = () => {
+        if (el.onended !== onEnded) return;
+        if (!el.loop) this.handleEnded();
+        else this.restartLoop(el);
+      };
+      el.onended = onEnded;
       el.style.transform = this.facing === 'right' ? 'scaleX(-1)' : '';
-      el.play()
-        .then(() => {
-          // 只有 play() 兑现才代表确实开始出画（loadeddata 只代表可解码）
-          if (playbackId) this.reportPlayback(playbackId, 'playing');
-        })
-        .catch(() => {
-          // 自动播放被拒 / 元素不可播：如实回 failed，不改播放控制
-          if (!playbackId) return;
-          if (this.playback === playbackId) this.playback = null;
-          this.reportPlayback(playbackId, 'failed', 'play-rejected');
-        });
+      el.onerror = () => {
+        if (el.onended !== onEnded) return;
+        el.onerror = null;
+        if (id && this.playback === id) {
+          this.playback = null;
+          this.reportPlayback(id, 'failed', 'decode-error');
+        }
+        if (!this.pending) this.recoverAnimation();
+      };
+      if (id) this.reportPlayback(id, 'playing');
+      if (this.displayHidden && !id) {
+        el.pause();
+        this.resumeOnShow = true;
+      }
       // 点击 Q 弹：等新动画就位后才压（压的是新点击动画的首帧，与浏览器一致）
       if (this.pendingSquash) {
         this.pendingSquash = false;
         this.startSquash(el);
       }
-      if (this.pendingMove) this.startMoveDrive(el);
+      if (this.pendingMove && this.pendingMove === swap.move && !this.displayHidden) this.startMoveDrive(el);
     };
-    el.addEventListener('loadeddata', onReady);
-    if (el.readyState >= 2) onReady();
+    const onDecoded = () => {
+      if (this.pending !== swap || cancelFrame || el.readyState < 2 || (el.currentSrc && el.currentSrc !== el.src))
+        return;
+      cancelFrame = S.startDecodedVideo(el, onReady, () => loadGuard('play-rejected'));
+    };
+    const loadTimer = window.setTimeout(() => loadGuard('asset-load'), 10000);
+    function cleanup() {
+      cancelFrame?.();
+      el.removeEventListener('loadeddata', onDecoded);
+      window.clearTimeout(loadTimer);
+      if (el.onerror === onError) el.onerror = null;
+    }
+    el.onerror = onError;
+    el.addEventListener('loadeddata', onDecoded);
+    el.src = src;
+    el.load();
+    if (el.readyState >= 2) onDecoded();
+  },
+
+  recoverAnimation() {
+    if (this.disposed || this.pending || this.mediaRetry != null || this.frozen || this.displayHidden) return;
+    const idle = this.animations?.idle;
+    if (!idle?.length) return;
+    this.stopMove();
+    const attempt = this.loadFailures || 0;
+    this.loadFailures = attempt + 1;
+    // 损坏的资源包也不能触发无休止的快速重试。
+    const delay = attempt === 0 ? 0 : Math.min(30000, 500 * 2 ** Math.min(attempt, 6));
+    this.mediaRetry = window.setTimeout(() => {
+      this.mediaRetry = null;
+      if (this.pending || this.disposed || this.frozen || this.displayHidden || this.dragState?.active) return;
+      if (this.sleeping && this.sleepPhase !== 'end' && this.sleepSet) {
+        this.sleepPhase = 'loop';
+        this.switchTo(this.sleepSet.loop, false);
+        return;
+      }
+      this.sleeping = false;
+      this.sleepPhase = null;
+      this.sleepSet = null;
+      this.playOnce(idle[attempt % idle.length]);
+    }, delay);
+  },
+
+  setDisplayHidden(hidden) {
+    if (this.displayHidden === hidden || this.disposed) return;
+    this.displayHidden = hidden;
+    const video = this.front === 0 ? this.videoA : this.videoB;
+    if (hidden) {
+      // 不打断需要播完回执的点播，停止隐藏窗口的自主动作、走位及逐帧上报。
+      this.resumeOnShow = !this.playback && !!video?.src && !video.paused;
+      if (this.resumeOnShow) video.pause();
+      this.stopMove();
+      this.stopSquash();
+      return;
+    }
+    const refreshWork = this.workChangedWhileHidden;
+    this.workChangedWhileHidden = false;
+    if (!this.frozen && !this.pending && !this.playback) {
+      if (this.sleeping && this.sleepSet && this.activeAnim !== this.sleepSet[this.sleepPhase]) {
+        this.recoverAnimation();
+      } else if (refreshWork && !this.sleeping && !this.dragState?.active) {
+        if (!this.resumeWorkStatusAnim()) this.recoverAnimation();
+      } else if (this.resumeOnShow && video?.paused && !video.ended && !video.error) {
+        void video.play().catch(() => {
+          if (video === (this.front === 0 ? this.videoA : this.videoB)) this.recoverAnimation();
+        });
+      } else if (!video?.src || video.ended || video.error || video.paused) this.recoverAnimation();
+    }
+    this.resumeOnShow = false;
+  },
+
+  clearPendingSwap() {
+    const pending = this.pending;
+    this.pending = null;
+    pending?.cleanup();
   },
 
   /**
@@ -122,7 +249,12 @@ Object.assign(PetSprite.prototype, {
   chatActionHolding() {
     return (
       !!this.chatActionHold &&
-      S.keepChatAnimation(this.chatActionHold, this.anim, this.playback, this.whisperOn === true)
+      S.keepChatAnimation(
+        this.chatActionHold,
+        this.anim,
+        this.pending?.playbackId || this.playback,
+        this.whisperOn === true,
+      )
     );
   },
 
@@ -156,6 +288,14 @@ Object.assign(PetSprite.prototype, {
       // 那个入口要等动画播完才被调用。
       this.stopMove();
       if (el) el.pause();
+      if (this.pending) {
+        const interrupted = this.pending.playbackId;
+        this.clearPendingSwap();
+        S.releaseVideo(this.front === 0 ? this.videoB : this.videoA);
+        this.anim = this.activeAnim || '';
+        this.chatActionHold = null;
+        if (interrupted && interrupted !== this.playback) this.reportPlayback(interrupted, 'cancelled', 'frozen');
+      }
       // 播放回执：冻结打断了正在播的第三方点播 → 如实回 cancelled，而不是让它一直挂着 playing
       // （挂 wait=ended 的调用方会白等一个 timeout）。解冻走的是回 idle/恢复档位，不会把它接回来。
       // 先清 this.playback 再上报，免得后续换源又当成「被顶掉」再报一次。
@@ -261,6 +401,7 @@ Object.assign(PetSprite.prototype, {
 
   // 动画链（纯逻辑在 shared）
   playIdle() {
+    if (this.displayHidden || this.disposed) return;
     // 占用锁：锁生效时不掷骰。这里是随机链的唯一入口（动画播完才会走到），一句判断就把随机动画、
     // 随机转向与自主走位一起停住——宠物停在最后一帧，等持锁者的下一条指令（走 /anim，不经这里）。
     if (this.frozen) return;
@@ -299,8 +440,8 @@ Object.assign(PetSprite.prototype, {
 
   handleEnded() {
     // 旧前台恰好播完时，新动作可能还在加载；不能让旧 ended 清掉新展示或抢回随机链。
-    if (this.pending) return;
-    if (!this.sleeping && !this.frozen && !this.dragState.active && this.chatActionHolding()) {
+    if (this.pending || this.disposed) return;
+    if (!this.displayHidden && !this.sleeping && !this.frozen && !this.dragState.active && this.chatActionHolding()) {
       this.restartLoop(this.front === 0 ? this.videoA : this.videoB);
       return;
     }
@@ -313,6 +454,7 @@ Object.assign(PetSprite.prototype, {
       this.playback = null; // 先清再上报：后续链式换源不该把它当成「被打断」
       this.reportPlayback(done, 'ended');
     }
+    if (this.displayHidden) return;
     // 睡觉：动画链的推进归睡觉状态机（start 播完 → loop；end 播完 → 清态回随机链）。
     // 放在拖拽守卫之前：睡着时拖拽不换动画、睡姿照播，start 播完必须照常切 loop，否则松手就停在末帧。
     // 这几条分支都提前 return，其余 ended 逻辑（事件轮换、朝向翻转、随机链）在被拦住时一律不执行。
@@ -391,7 +533,7 @@ Object.assign(PetSprite.prototype, {
   resumeWorkStatusAnim() {
     // 占用锁：冻结期间不许由这条路把工作状态动画点回来——它读的是实时 workState，与 workTick 无关，
     // 持锁者每投一次带 anim 的气泡，说话动画播完就会走到这里。解冻路径是先置 frozen=false 再调它。
-    if (this.frozen) return false;
+    if (this.frozen || this.displayHidden) return false;
     // 睡觉：自动来源不接管动画——睡姿循环整段归睡觉状态机，醒来由 end 播完回随机链。
     if (this.sleeping) return false;
     const state = this.workState;
@@ -417,7 +559,9 @@ Object.assign(PetSprite.prototype, {
   resumeSleepAnim() {
     if (!this.sleeping) return false;
     const el = this.front === 0 ? this.videoA : this.videoB;
-    if (el) el.play().catch(() => {});
+    if (!el?.src || el.error || el.ended || this.activeAnim !== this.sleepSet?.[this.sleepPhase]) {
+      if (this.sleepSet) this.switchTo(this.sleepSet[this.sleepPhase], this.sleepPhase !== 'loop');
+    } else if (!this.displayHidden) void el.play().catch(() => this.recoverAnimation());
     return true;
   },
 

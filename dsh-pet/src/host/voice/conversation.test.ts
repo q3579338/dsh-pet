@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createVoiceConversation } from './conversation.ts';
 import type { StreamingDictation } from './codex/dictation-stream.ts';
-import type { ConversationEvent } from '../../shared/voice-conversation.ts';
+import { acceptsVoiceEvent, type ConversationEvent } from '../../shared/voice-conversation.ts';
 import type { AiRequest } from '../../standalone/ai-transport.ts';
 import { WorkBuddyFailure } from '../../standalone/workbuddy/executable.ts';
 import { PollStateStore } from '../state.ts';
@@ -102,7 +102,10 @@ test('Codex自定义语音用自己的识别和文字模型，动作标记不进
   let finish!: (text: string) => void;
   const requests: AiRequest[] = [];
   const service = createVoiceConversation({
-    selection: () => ({ protocol: 'codex', model: 'gpt-6-luna' }),
+    selection: () => ({ protocol: 'codex', model: 'gpt-6.3-astra' }),
+    async prepare(active, _prompt, _cancel, speed) {
+      if (active) assert.equal(speed, 'fast');
+    },
     prompt: () => '桌宠',
     activeChanged() {},
     presentation: (petId) =>
@@ -121,15 +124,16 @@ test('Codex自定义语音用自己的识别和文字模型，动作标记不进
       return { append() {}, finish: () => result, dispose() {} };
     },
     async *stream(model, request) {
-      assert.equal(model, 'gpt-6-luna');
+      assert.equal(model, 'gpt-6.3-astra');
       requests.push(request);
       for (const text of ['喜欢呀，', '西瓜甜甜的～', '\n[动', '作:吃', '西瓜]']) yield { text };
     },
   });
   try {
-    const call = await service.start('fish', 'starbell');
+    const call = await service.start('fish', 'starbell', undefined, 'fast');
     assert.equal(call.ok, true);
     if (!call.ok) return;
+    assert.equal(call.speed, 'fast');
     const events = service.events(call.sessionId)[Symbol.asyncIterator]();
     await events.next();
     await service.audio(call.sessionId, 1, 0, 'AAECAw==');
@@ -144,7 +148,8 @@ test('Codex自定义语音用自己的识别和文字模型，动作标记不进
       rows.push(event);
       if (event.type === 'done') break;
     }
-    assert.match(requests[0].messages[0].content, /\[动作:名称\]/u);
+    assert.equal(requests[0].messages[0].content, '你喜欢吃西瓜吗');
+    assert.match(requests[0].system, /\[动作:名称\]/u);
     const text = rows.flatMap((row) => (row.type === 'text' ? [row.text] : [])).join('');
     assert.equal(text, '喜欢呀，西瓜甜甜的～');
     assert.equal((state.read().pets.fish.anim.data as { name: string }).name, '吃西瓜');
@@ -286,6 +291,7 @@ test('连续两轮使用实际选中模型和角色，流式文字与最终听�
       f.service.end(f.id, turn);
       f.asrs[turn - 1].finishText('测试' + turn);
       const rows = await f.until('done');
+      assert.ok(rows.every((row) => row.utterance === turn));
       assert.ok(rows.some((row) => row.type === 'model' && row.model === 'deepseek-v4-flash'));
       assert.equal(rows.filter((row) => row.type === 'text').length, 2);
     }
@@ -401,4 +407,72 @@ test('WorkBuddy登录失败准确提示来源，失败启动释放已经准备�
   assert.deepEqual(await service.start('fish', 'starbell'), { ok: false, message: '请先登录国内版 WorkBuddy。' });
   assert.equal(stopped, true);
   service.dispose();
+});
+
+test('快速连续插话取消未决识别，旧的语音、字幕与动作不能回流，空识别仍可继续', async () => {
+  const f = await fixture();
+  try {
+    for (let i = 1; i <= 5; i++) {
+      await f.service.audio(f.id, i, 0, 'AAECAw==');
+      if (i > 1) assert.equal(f.asrs[i - 2].stopped, true);
+      f.service.end(f.id, i);
+    }
+    f.asrs[4].finishText('。');
+    assert.ok((await f.until('empty')).every((row) => row.utterance === 5));
+    assert.equal(f.requests.length, 0);
+    await f.service.audio(f.id, 6, 0, 'AAECAw==');
+    f.service.end(f.id, 6);
+    f.service.interrupt(f.id);
+    assert.ok(f.asrs[5].stopped);
+    await f.service.audio(f.id, 7, 0, 'AAECAw==');
+    f.service.end(f.id, 7);
+    f.asrs[6].finishText('你在吗');
+    const rows = await f.until('done');
+    assert.equal(f.requests.length, 1);
+    assert.ok(rows.every((row) => acceptsVoiceEvent(row, 7, 6)));
+    for (const row of rows) {
+      assert.ok(!acceptsVoiceEvent(row, 8, 6));
+      assert.ok(!acceptsVoiceEvent(row, 7, 7));
+    }
+    assert.ok(acceptsVoiceEvent({ type: 'error', fatal: true, message: '连接关闭' }, 7, 7));
+  } finally {
+    f.service.dispose();
+  }
+});
+
+test('WorkBuddy 不传 Fast，旧版 Codex 窗口未明确速度时不使用额外额度', async () => {
+  const prepared: unknown[] = [];
+  let protocol = 'workbuddy';
+  const service = createVoiceConversation({
+    selection: () => ({ protocol, model: protocol === 'codex' ? 'gpt-6.3-astra' : 'deepseek-v4-flash' }),
+    prompt: () => '测试角色',
+    activeChanged() {},
+    async prepare(active, _text, _cancel, speed) {
+      if (active) prepared.push(speed);
+    },
+    async dictation() {
+      return {
+        append() {},
+        async finish() {
+          return '';
+        },
+        dispose() {},
+      };
+    },
+    async *stream() {
+      yield { text: '好呀。' };
+    },
+  });
+  try {
+    assert.equal((await service.start('fish', 'dango', undefined, 'fast')).ok, false);
+    const wb = await service.start('fish', 'sugarbud');
+    assert.ok(wb.ok && wb.speed === undefined);
+    service.stopAll();
+    protocol = 'codex';
+    const old = await service.start('fish', 'dango');
+    assert.ok(old.ok && old.speed === 'standard');
+    assert.deepEqual(prepared, [undefined, 'standard']);
+  } finally {
+    service.dispose();
+  }
 });

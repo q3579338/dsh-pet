@@ -56,13 +56,13 @@ async function withService(
   }
 }
 
-/** 轮询直到条件成立；用 setImmediate 推进，不依赖固定睡眠时长。 */
+/** 缓存检查和建目录依赖异步文件 I/O；并行运行时 200 次事件循环可能比一次 stat 更早完成。 */
 async function waitFor(check: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 200; attempt += 1) {
-    if (check()) return;
-    await new Promise((resolve) => setImmediate(resolve));
+  const deadline = performance.now() + 2000;
+  while (!check()) {
+    if (performance.now() >= deadline) assert.fail('等待语音测试条件超时');
+    await new Promise((resolve) => setTimeout(resolve, 2));
   }
-  assert.fail('等待条件超时');
 }
 
 test('相同音色和正文的并发预热与播放只合成一次', async () => {

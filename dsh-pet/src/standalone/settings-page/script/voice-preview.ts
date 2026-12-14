@@ -46,9 +46,9 @@ function voicePreviewControls() {
       audio.hidden = false;
       try {
         await audio.play();
-        if (activeVoicePreview === current) setStatus(status, '正在试听。点「保存」后将此音色用于回复。', 'ok');
+        if (activeVoicePreview === current) setStatus(status, '正在试听当前音色。', 'ok');
       } catch {
-        if (activeVoicePreview === current) setStatus(status, '试听已生成，点击播放器播放；点「保存」后生效。', 'ok');
+        if (activeVoicePreview === current) setStatus(status, '试听已生成，点击播放器播放。', 'ok');
       }
     } catch (error) {
       if (activeVoicePreview !== current) return;

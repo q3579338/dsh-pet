@@ -28,15 +28,16 @@ function createBridge({ isBridge, prefix, origin, token }) {
   function bridgeRequest(method, url, body) {
     return new Promise((resolve, reject) => {
       const id = ++bridgeSeq;
-      bridgePending.set(id, { resolve, reject });
       process.stdout.write(prefix + JSON.stringify({ id, method, url, body, cb: bridgeCallbackUrl }) + '\n');
       // 宿主若长期不应答（进程退出/宿主动作挂起）不无限挂起：45s 兜底（LLM 生成最长 30-60s）
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         const p = bridgePending.get(id);
         if (!p) return;
         bridgePending.delete(id);
         p.reject(new Error('bridge request timeout'));
-      }, 45000).unref?.();
+      }, 45000);
+      timer.unref?.();
+      bridgePending.set(id, { resolve, reject, timer });
     });
   }
 
@@ -45,6 +46,7 @@ function createBridge({ isBridge, prefix, origin, token }) {
     const p = resp && bridgePending.get(resp.id);
     if (!p) return;
     bridgePending.delete(resp.id);
+    clearTimeout(p.timer);
     p.resolve(resp);
   }
 

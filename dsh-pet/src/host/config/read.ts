@@ -70,7 +70,7 @@ export function readPetConfigEntry(
  * 每个条目都是原文件结构且字段已填满，消费端直接读；每次调用重新读文件，改配置即刻生效。
  */
 export function readAllConfig(paths: ConfigPaths): Record<string, Record<string, unknown>> {
-  const base = readJsonc(paths.defaultFile);
+  const base = readJsonc(paths.defaultFile, true);
   if (!base) throw new Error('dsh-pet: 内置默认配置缺失或解析失败（安装损坏）：' + paths.defaultFile);
   const basePets = Array.isArray(base.pets) ? (base.pets as Record<string, unknown>[]) : [];
   const seenIds = new Set<string>();

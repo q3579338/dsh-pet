@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { apply } from './index.ts';
+import { saveConfigRoute } from './routes/config/save.ts';
+import type { PetRouteDeps } from './routes/types.ts';
 import { createStandaloneContext, type StandaloneLogger } from '../standalone/context.ts';
 import { listenStandaloneServer, type StandaloneServer } from '../standalone/server.ts';
 
@@ -87,4 +90,34 @@ test('config save errors: an I/O failure is 200 + generate-error with details on
   assert.equal(result.body.message, 'failed to save config');
   assert.ok(warnings.some((m) => m.includes('config save failed:') && m.includes('main-config.jsonc')));
   assert.equal(JSON.stringify(result.body).includes(home), false);
+});
+
+test('saving the same config preserves the file without restarting the helper', async (t) => {
+  t.after(() => rmSync(file, { force: true }));
+  let restarts = 0;
+  const deps = {
+    configPaths: {
+      defaultFile: fileURLToPath(new URL('../../assets/config.jsonc', import.meta.url)),
+      userFile: file,
+      petDir: join(home, 'pet'),
+    },
+    ctx: context.ctx,
+    userConfigPath: file,
+    requestRestart: async () => {
+      restarts += 1;
+    },
+  } as PetRouteDeps;
+  const save = () =>
+    saveConfigRoute(deps, {
+      body: JSON.stringify({ pets: [pet] }),
+      url: new URL('http://localhost/config'),
+      method: 'PUT',
+      rest: 'config',
+    });
+  await save();
+  const annotated = '// Preserve settings comments when nothing changed\n' + readFileSync(file, 'utf8');
+  writeFileSync(file, annotated);
+  await save();
+  assert.equal(readFileSync(file, 'utf8'), annotated);
+  assert.equal(restarts, 1);
 });

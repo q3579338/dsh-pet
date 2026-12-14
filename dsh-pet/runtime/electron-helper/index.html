@@ -50,7 +50,7 @@
         object-fit: contain;
         pointer-events: none;
         opacity: 0;
-        transition: opacity 0.18s ease;
+        /* 透明角色逐帧交接，禁止两个姿势同时半透明叠在一起。 */
       }
       /* 1/255 修正：WebM 的「透明」背景实测 alpha 恒为 1/255（109 个素材逐一验证），Chromium 按
          0.4% 不透明度合成，浅色底上就是一层淡灰矩形；扣掉一档即精确归零。开关是共享常量
@@ -406,11 +406,6 @@
       }
       .pet-error.visible {
         display: block;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        video.pet-video {
-          transition: none;
-        }
       }
     </style>
   </head>

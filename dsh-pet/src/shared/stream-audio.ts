@@ -6,6 +6,25 @@ export function canStreamSpeech(): boolean {
   return typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported('audio/mpeg');
 }
 
+/** 每段独立观察可播放时长的增长，连续三次都达到两倍实时速度才提前开口。 */
+function createStartupCheck(): (bufferedMs: number) => boolean {
+  let measuredAt = performance.now();
+  let previousMs = 0;
+  let samples = 0;
+  let fast = true;
+  return (bufferedMs) => {
+    if (bufferedMs >= 320) return true;
+    // 任一慢包都让本段保留完整缓冲，避免短时突发到包掩盖网络抖动。
+    if (!fast || bufferedMs <= previousMs) return false;
+    const now = performance.now();
+    fast = bufferedMs - previousMs >= 2 * (now - measuredAt);
+    measuredAt = now;
+    previousMs = bufferedMs;
+    samples++;
+    return fast && samples >= 3 && bufferedMs >= 240;
+  };
+}
+
 /** 第一批音频即可解码；完成、取消和错误都释放媒体、网络与对象 URL。 */
 export function playSpeechAudio(
   payload: SpeechAudio,
@@ -60,7 +79,7 @@ export function playSpeechAudio(
       }
     };
     audio.onwaiting = () => {
-      if (done || !began || fullyReceived) return;
+      if (done || !began || fullyReceived || waitingForBuffer) return;
       waitingForBuffer = true;
       audio.pause();
       document.dispatchEvent(new CustomEvent('pet-voice-buffering', { detail: { voice: options.voice } }));
@@ -88,6 +107,9 @@ export function playSpeechAudio(
     const begin = async (): Promise<void> => {
       if (done) return;
       if (payload instanceof Response && payload.body && canStreamSpeech()) {
+        // 等待媒体源打开期间也可能被打断，先接管响应以便立即取消。
+        reader = payload.body.getReader();
+        const readyToStart = createStartupCheck();
         media = new MediaSource();
         const opened = wait(media, 'sourceopen');
         url = URL.createObjectURL(media);
@@ -95,13 +117,12 @@ export function playSpeechAudio(
         await opened;
         if (done) return;
         buffer = media.addSourceBuffer('audio/mpeg');
-        reader = payload.body.getReader();
         let received = false;
         const maybePlay = (complete = false): void => {
           if (done || (requestedPlay && !waitingForBuffer)) return;
           const ranges = buffer!.buffered;
-          const available = ranges.length ? Math.max(0, ranges.end(ranges.length - 1) - audio.currentTime) : 0;
-          if (!complete && available < (waitingForBuffer ? 0.55 : 0.32)) return;
+          const bufferedMs = ranges.length ? (ranges.end(ranges.length - 1) - audio.currentTime) * 1000 : 0;
+          if (!complete && (waitingForBuffer ? bufferedMs < 550 : !readyToStart(bufferedMs))) return;
           requestedPlay = true;
           waitingForBuffer = false;
           void audio.play().catch(abort);

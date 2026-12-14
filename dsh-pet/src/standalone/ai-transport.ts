@@ -6,8 +6,9 @@
  * 绝不沿用 SDK 从环境或配置目录推断出的凭据。
  * @module dsh-pet/src/standalone/ai-transport
  */
-import OpenAI from 'openai';
-import Anthropic from '@anthropic-ai/sdk';
+import type OpenAITypes from 'openai';
+import * as openAiErrors from 'openai/core/error';
+import * as anthropicErrors from '@anthropic-ai/sdk/core/error';
 import type { StandaloneAiSettings } from './ai-config.ts';
 
 /** fetch 的形状，便于测试替换。 */
@@ -94,8 +95,9 @@ export async function* sdkTextStream(
     logLevel: 'off' as const,
   };
   if (settings.protocol === 'openai-compatible') {
+    const { default: OpenAI } = await import('openai');
     const client = new OpenAI({ ...shared, organization: null, project: null, webhookSecret: null });
-    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+    const messages: OpenAITypes.Chat.Completions.ChatCompletionMessageParam[] = [
       ...(request.system ? [{ role: 'system' as const, content: request.system }] : []),
       ...request.messages,
     ];
@@ -111,6 +113,7 @@ export async function* sdkTextStream(
     return;
   }
   // 显式置空 authToken，阻断 SDK 从环境、OAuth 或配置目录解析凭据。
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ ...shared, authToken: null, webhookKey: null });
   const opus = settings.model === 'claude-opus-5-5';
   const firstParty = new URL(settings.baseUrl).origin === 'https://api.anthropic.com';
@@ -139,13 +142,13 @@ export async function* sdkTextStream(
 /** 判断是否为鉴权失败。 */
 export function isAuthenticationFailure(error: unknown): boolean {
   return (
-    error instanceof OpenAI.AuthenticationError ||
-    error instanceof OpenAI.PermissionDeniedError ||
-    error instanceof Anthropic.AuthenticationError ||
-    error instanceof Anthropic.PermissionDeniedError
+    error instanceof openAiErrors.AuthenticationError ||
+    error instanceof openAiErrors.PermissionDeniedError ||
+    error instanceof anthropicErrors.AuthenticationError ||
+    error instanceof anthropicErrors.PermissionDeniedError
   );
 }
 /** 判断是否为限流失败。 */
 export function isRateLimitFailure(error: unknown): boolean {
-  return error instanceof OpenAI.RateLimitError || error instanceof Anthropic.RateLimitError;
+  return error instanceof openAiErrors.RateLimitError || error instanceof anthropicErrors.RateLimitError;
 }

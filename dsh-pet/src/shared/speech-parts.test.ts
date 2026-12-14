@@ -23,3 +23,14 @@ test('不切断 emoji，纯空白不生成音频请求', () => {
   assert.ok(speechParts(text).every((part) => !/[\uD800-\uDBFF]$/u.test(part)));
   assert.deepEqual(speechParts(' \n '), []);
 });
+
+test('第 99 个字符还不能决定首段缓存键，观察下一个字符后与正式播放一致', () => {
+  const prefix = '语'.repeat(99);
+  assert.equal(firstSpeechPart(prefix), undefined);
+  assert.equal(firstSpeechPart(prefix + '\ud83d'), undefined);
+  for (const suffix of ['音接上了。', '🐳接上了。']) {
+    const text = prefix + suffix;
+    assert.equal(firstSpeechPart(text), speechParts(text)[0]);
+    assert.equal(speechParts(text).join(''), text);
+  }
+});

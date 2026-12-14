@@ -5,6 +5,7 @@
  * 必须始终成立：设置读不安全时整体失败，不顺势启用环境里的旧凭据。
  * @module dsh-pet/src/standalone/ai-provider/create
  */
+import { CodexVoiceSession } from '../codex/voice-thread.ts';
 import { type StandaloneLogger } from '../context.ts';
 import { createAiConfig, type StandaloneAiPublicSettings } from '../ai-config.ts';
 import type { AiRuntime, AiStore, StandaloneAiDependencies, StandaloneAiService } from './types.ts';
@@ -25,8 +26,10 @@ import { createCodexAccountReader } from '../codex/account.ts';
 import type { BalanceResult } from '../../host/balance/types.ts';
 import { createWorkBuddyConnection } from '../workbuddy/connection.ts';
 import { WorkBuddyFailure } from '../workbuddy/executable.ts';
-import { workBuddyVoiceStream } from './voice.ts';
+import { customVoiceSelection, workBuddyVoiceStream } from './voice.ts';
 import { workBuddyAccountBalance } from '../workbuddy/account.ts';
+import { ChatGPTFailure } from '../chatgpt/account.ts';
+import { chatGPTModels } from '../chatgpt/inference.ts';
 
 /**
  * 保存设置：单飞、先中止在途请求，失败即暂停，等下一次保存成功才恢复。
@@ -72,6 +75,7 @@ export function createStandaloneAi(
     throw new Error('Cannot securely load standalone AI settings.');
   }
   const runtime: AiRuntime = {
+    chatgpt: dependencies.chatgpt,
     workbuddy: dependencies.workbuddy ?? createWorkBuddyConnection(home),
     codexConnection: createCodexChatConnection(codexChatWorkspace(home)),
     imageUrl: (ref) => codexImageUrl(home, ref),
@@ -83,13 +87,15 @@ export function createStandaloneAi(
     saving: false,
     active: undefined,
     ready(): boolean {
+      const settings = store.current();
       return (
         !runtime.disposed &&
         !runtime.paused &&
         !runtime.saving &&
-        !!store.current().model &&
-        (['codex', 'workbuddy'].includes(store.current().protocol) ||
-          (!!store.current().baseUrl && !!store.current().apiKey))
+        !!settings.model &&
+        (settings.protocol === 'chatgpt'
+          ? runtime.chatgpt?.connected() === true
+          : ['codex', 'workbuddy'].includes(settings.protocol) || (!!settings.baseUrl && !!settings.apiKey))
       );
     },
   };
@@ -105,6 +111,10 @@ export function createStandaloneAi(
       : () => {};
   const modelOf = (): string => store.current().model;
   const accountReader = dependencies.codexAccount ?? createCodexAccountReader(home);
+  const accountModels = async () => {
+    if (!runtime.chatgpt) throw new ChatGPTFailure('请从 Windows 桌宠中连接 ChatGPT 账号。');
+    return chatGPTModels(runtime.chatgpt, runtime.fetcher);
+  };
   const readCodexBalance = async (): Promise<BalanceResult> => {
     const result = await accountReader.read();
     return runtime.disposed || store.current().protocol !== 'codex'
@@ -135,13 +145,21 @@ export function createStandaloneAi(
     },
     currentSelection: () => ({ provider: PROVIDER, model: runtime.ready() ? modelOf() : '' }),
     codexVoiceModel: () => (store.current().protocol === 'codex' ? modelOf() : 'default'),
-    voiceSelection: () => ({ protocol: store.current().protocol, model: modelOf() }),
+    voiceSelection: () => customVoiceSelection(store.current()),
     voiceStream: (model, request, signal) => workBuddyVoiceStream(runtime, model, request, signal),
-    prepareVoice: async (active) => {
-      if (active && (!runtime.ready() || !['codex', 'workbuddy'].includes(store.current().protocol)))
+    prepareVoice: async (active, prompt, onAccountChange, speed) => {
+      const selection = customVoiceSelection(store.current());
+      if (active && (!runtime.ready() || !['codex', 'workbuddy'].includes(selection.protocol)))
         throw new WorkBuddyFailure('请先选择 Codex 或 WorkBuddy 模型。');
-      if (!active || store.current().protocol === 'workbuddy') await runtime.workbuddy?.prepareVoice?.(active);
-      else await runtime.codexConnection?.open();
+      runtime.voiceSession?.dispose();
+      runtime.voiceSession = undefined;
+      if (!active || selection.protocol === 'workbuddy') {
+        await runtime.workbuddy?.prepareVoice?.(active);
+        return;
+      }
+      const session = new CodexVoiceSession(codexChatWorkspace(home));
+      runtime.voiceSession = session;
+      await session.prepare(prompt ?? '', onAccountChange, speed);
     },
     listProviders: () => (runtime.ready() ? [{ id: PROVIDER, name: 'Standalone AI' }] : []),
     listModels: async (provider) =>
@@ -168,10 +186,25 @@ export function createStandaloneAi(
                   : result;
               },
             }
-          : { provider: store.current().balanceProvider, apiKey: store.current().apiKey },
+          : store.current().protocol === 'chatgpt'
+            ? { provider: '', apiKey: '' }
+            : { provider: store.current().balanceProvider, apiKey: store.current().apiKey },
     deepseekKey: () => store.current().deepseekApiKey,
     async testConnection(input) {
       if (runtime.disposed) return { ok: false, message: '服务已关闭' };
+      if ((input.protocol ?? store.current().protocol) === 'chatgpt') {
+        try {
+          const models = await accountModels();
+          const model = input.model || (store.current().protocol === 'chatgpt' ? modelOf() : '');
+          if (model && !models.some(({ id }) => id === model)) throw new ChatGPTFailure('这个模型不在账号目录中。');
+          return { ok: true, message: 'ChatGPT 账号已连接，可选 ' + models.length + ' 个模型。' };
+        } catch (error) {
+          return {
+            ok: false,
+            message: error instanceof ChatGPTFailure ? error.message : '暂时无法读取 ChatGPT 账号模型。',
+          };
+        }
+      }
       if ((input.protocol ?? store.current().protocol) === 'workbuddy') {
         try {
           const { reply, modelUsed } = await runtime.workbuddy!.test(
@@ -212,6 +245,17 @@ export function createStandaloneAi(
     },
     async discoverModels(input) {
       if (runtime.disposed) return { ok: false, code: 'input', message: '服务已关闭' };
+      if ((input.protocol ?? store.current().protocol) === 'chatgpt') {
+        try {
+          return { ok: true, models: await accountModels() };
+        } catch (error) {
+          return {
+            ok: false,
+            code: 'chatgpt-unavailable',
+            message: error instanceof ChatGPTFailure ? error.message : '暂时无法读取 ChatGPT 账号模型。',
+          };
+        }
+      }
       if ((input.protocol ?? store.current().protocol) === 'workbuddy') {
         try {
           return { ok: true, models: await runtime.workbuddy!.models() };
@@ -241,6 +285,8 @@ export function createStandaloneAi(
         return { ok: false, provider: protocol, reason: 'unsupported', message: '账户连接已关闭。' };
       if (protocol === 'codex') return accountReader.read();
       if (protocol === 'workbuddy') return readWorkBuddyBalance();
+      if (protocol === 'chatgpt')
+        return { ok: false, provider: 'chatgpt', reason: 'unsupported', message: '请在 ChatGPT 设置的用量页面查看。' };
       if (protocol !== store.current().protocol)
         return {
           ok: false,
@@ -254,8 +300,10 @@ export function createStandaloneAi(
       runtime.disposed = true;
       runtime.active?.abort();
       accountReader.dispose();
+      runtime.voiceSession?.dispose();
       runtime.codexConnection?.dispose();
       runtime.workbuddy?.dispose();
+      runtime.chatgpt?.dispose();
       stopMonitor();
       listeners.clear();
     },

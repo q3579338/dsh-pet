@@ -10,7 +10,6 @@ import type { ChatPanelState } from './types.ts';
 import { composerNode, confirmNode, orphansNode, personaNode, toolsNode } from './view-node.ts';
 import { roundNode } from './view-message.ts';
 import type { LiveVoiceView } from './live-voice.ts';
-import { chatPetVisible } from './pet-target.ts';
 
 /** 宠物标签条：点击切换对话。 */
 function tabsNode(rt: ChatPanelRuntime, state: ChatPanelState): unknown {
@@ -24,7 +23,7 @@ function tabsNode(rt: ChatPanelRuntime, state: ChatPanelState): unknown {
         className: 'pet-chat-tab',
         'aria-pressed': String(pet.id === state.petId),
         onClick: () => state.pickPet(pet.id),
-        children: (pet.name || pet.id) + (rt.speechInput && !chatPetVisible(pet, true) ? rt.t('petNotDisplayed') : ''),
+        children: pet.name || pet.id,
       }),
     ),
   });
@@ -76,10 +75,25 @@ function memoryLineNode(h: ChatPanelRuntime['h'], t: ChatPanelRuntime['t'], roun
 
 /** 消息列表：加载更早 + 记忆边界 + 空态提示或按轮渲染。 */
 function listNode(rt: ChatPanelRuntime, state: ChatPanelState): unknown {
-  const emptyText = state.loading ? rt.t('loading') : state.petId === '' ? rt.t('emptyNoPet') : rt.t('emptyNoChat');
+  const retry = rt.speechInput && !state.loading && !state.petId && Boolean(state.error);
+  const emptyText = state.loading
+    ? rt.t('loading')
+    : state.petId === ''
+      ? rt.speechInput
+        ? '请先在「宠物」中启用一只桌宠。'
+        : rt.t('emptyNoPet')
+      : rt.t('emptyNoChat');
   const body =
     state.rounds.length === 0
-      ? [rt.h('div', { key: 'empty', className: 'pet-chat-hint', children: emptyText })]
+      ? [
+          rt.h('div', {
+            key: 'empty',
+            className: 'pet-chat-hint',
+            children: retry
+              ? rt.h('button', { className: 'btn', type: 'button', onClick: state.refresh, children: '重新加载对话' })
+              : emptyText,
+          }),
+        ]
       : state.rounds.map((round) => roundNode(rt, state, round));
   const cut = memoryBoundaryIndex(state.rounds.length, state.memoryRounds);
   if (cut !== null && state.memoryRounds !== undefined) {
@@ -128,6 +142,7 @@ function previewNode(rt: ChatPanelRuntime, state: ChatPanelState): unknown {
  */
 export function buildPanel(rt: ChatPanelRuntime, state: ChatPanelState, live?: LiveVoiceView): unknown {
   const { h } = rt;
+  const canChat = !rt.speechInput || Boolean(state.petId);
   return h('div', {
     className: 'pet-chat',
     // Esc 收起卷帘：焦点在按钮上还是在输入框里都收得到（事件冒泡到根节点）
@@ -137,13 +152,13 @@ export function buildPanel(rt: ChatPanelRuntime, state: ChatPanelState, live?: L
     children: [
       tabsNode(rt, state),
       orphansNode(h, rt.t, state),
-      toolsNode(h, rt.t, state),
-      personaNode(h, state),
+      canChat ? toolsNode(h, rt.t, state) : null,
+      canChat ? personaNode(h, state) : null,
       listNode(rt, state),
       confirmNode(rt, state),
       previewNode(rt, state),
       state.error === '' ? null : h('div', { className: 'pet-chat-error', role: 'alert', children: state.error }),
-      composerNode(h, rt.t, state, rt.speechInput === true, live),
+      canChat ? composerNode(h, rt.t, state, rt.speechInput === true, live) : null,
     ],
   });
 }

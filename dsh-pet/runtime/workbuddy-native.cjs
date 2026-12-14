@@ -80,10 +80,49 @@ function catalogModels(body) {
     )
       continue;
     seen.add(raw.id);
-    models.push({ id: raw.id, name: typeof raw.name === 'string' ? raw.name.slice(0, 150) : raw.id });
+    const rate = typeof raw.credits === 'string' ? /^x(\d{1,3}(?:\.\d{1,4})?)$/i.exec(raw.credits.trim()) : null;
+    models.push({
+      id: raw.id,
+      name: typeof raw.name === 'string' ? raw.name.slice(0, 150) : raw.id,
+      ...(rate ? { creditMultiplier: Number(rate[1]) } : {}),
+    });
   }
   if (!models.length) throw failure('model');
   return models.sort((a, b) => Number(b.id.startsWith('deepseek')) - Number(a.id.startsWith('deepseek')));
+}
+
+/** 桌面客户端同步的是自己的可选目录，移动/通用配置只作没有桌面目录时的回退。 */
+function desktopCatalog(home = process.env.USERPROFILE) {
+  if (!home) return undefined;
+  const dir = path.join(home, '.workbuddy', 'cache');
+  try {
+    const options = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && /^acc-product-config-v3-\d+-[a-f0-9-]{36}\.json$/i.test(entry.name))
+      .map((entry) => {
+        const file = path.join(dir, entry.name);
+        return { file, stat: fs.lstatSync(file) };
+      })
+      .filter(({ stat }) => stat.isFile() && stat.size <= 4 * 1024 * 1024)
+      .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
+    for (const { file } of options) {
+      try {
+        const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (new URL(data.endpoint).origin !== ORIGIN || data.authentication?.id !== 'workbuddy-desktop') continue;
+        const cli = data.agents?.find(
+          (agent) => agent?.name === 'cli' && Array.isArray(agent.models) && agent.models.length,
+        );
+        if (!cli) continue;
+        const rows = catalogModels({ code: 0, data: { models: data.models, agents: [cli] } });
+        if (rows.length) return rows;
+      } catch {
+        /* 下一份合法的本地桌面目录，或在线目录。 */
+      }
+    }
+  } catch {
+    /* 新安装可能还未生成桌面目录。 */
+  }
+  return undefined;
 }
 
 /** 上游错误正文只用于选择固定类别，不离开辅助进程。 */
@@ -268,8 +307,8 @@ async function runRequest(input, emit, fetcher = fetch, getSession = nativeSessi
         signal: AbortSignal.timeout(15000),
       });
       const body = await jsonBody(response);
-      if (!response.ok) throw upstreamFailure(response.status, body);
-      await emit({ type: 'models', models: catalogModels(body) });
+      if (!response.ok || body?.code !== 0) throw upstreamFailure(response.status, body);
+      await emit({ type: 'models', models: desktopCatalog() ?? catalogModels(body) });
     } else {
       const response = await fetcher(ORIGIN + '/v2/chat/completions', {
         method: 'POST',
@@ -338,7 +377,7 @@ function resourceBalance(data) {
   return {
     plan: typeof data.SubscriptionPackageName === 'string' ? data.SubscriptionPackageName.slice(0, 150) : '',
     total: sum('total'),
-    left: sum('left'),
+    left: data.TotalCredits === undefined ? sum('left') : number(data.TotalCredits),
     used: sum('used'),
   };
 }
@@ -447,7 +486,7 @@ async function runAsr(emit) {
   }
 }
 
-module.exports = { inputRequest, catalogModels, chatFrames, runRequest, resourceBalance };
+module.exports = { inputRequest, catalogModels, desktopCatalog, chatFrames, runRequest, resourceBalance };
 if (require.main === module) {
   process.stdout.on('error', () => process.exit(0));
   const emit = async (value) => {

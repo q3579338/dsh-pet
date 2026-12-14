@@ -54,3 +54,20 @@ test('Codex errors expose fixed actionable categories without echoing arbitrary 
   assert.match(codexFailure({ message: 'network disconnected' }).message, /网络/);
   assert.doesNotMatch(codexFailure({ message: 'arbitrary-private-content' }).message, /private/);
 });
+
+test('快速能力只从该模型明确声明的 priority 档读取，配套推理仍选 low', () => {
+  const common = { supportedReasoningEfforts: [{ reasoningEffort: 'medium' }, { reasoningEffort: 'low' }] };
+  const models = parseChatModels([
+    { ...common, model: 'astra', serviceTiers: [{ id: 'priority', name: 'Fast' }] },
+    { ...common, model: 'other', serviceTiers: [null, { name: 'Fast' }, { id: 'default' }] },
+    { ...common, model: 'old' },
+  ]);
+  assert.deepEqual(
+    models.map((m) => [m.id, m.fast, m.effort]),
+    [
+      ['astra', true, 'low'],
+      ['other', undefined, 'low'],
+      ['old', undefined, 'low'],
+    ],
+  );
+});

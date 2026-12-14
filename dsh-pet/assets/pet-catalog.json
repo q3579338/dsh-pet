@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "tag": "pet-packs-v1",
+  "packs": [
+    {
+      "id": "maixiaowen",
+      "name": "麦晓雯·水墨云图",
+      "bundled": true,
+      "file": "maixiaowen-v1.zip",
+      "bytes": 13793527,
+      "sha256": "cef5ec95ee032011959ec8580e29f281e7361faf2f1e54443d3f1ba7bffeac24",
+      "mediaBytes": 14078267,
+      "files": 135
+    },
+    {
+      "id": "yellow-chick",
+      "name": "小黄鸡",
+      "bundled": true,
+      "file": "yellow-chick-v1.zip",
+      "bytes": 11697919,
+      "sha256": "7afebad83d0b89a1457a27836b8188460b5ba93a8f3e1c1b8b5c943fe782b003",
+      "mediaBytes": 12057717,
+      "files": 142
+    },
+    {
+      "id": "dalmatian",
+      "name": "斑点狗",
+      "bundled": true,
+      "file": "dalmatian-v1.zip",
+      "bytes": 2070205,
+      "sha256": "f808a23f3c70be3dee76358212c5a58fca36724ba9fdda9ea381c97376bda23b",
+      "mediaBytes": 2192996,
+      "files": 15
+    },
+    {
+      "id": "butterfly",
+      "name": "蝶",
+      "bundled": false,
+      "file": "butterfly-v1.zip",
+      "bytes": 24366666,
+      "sha256": "52e62650fdc934697087ed856fa346dd25f884912c2a29bbda1a71fbc97c76f2",
+      "mediaBytes": 24517226,
+      "files": 127
+    },
+    {
+      "id": "echo",
+      "name": "回响",
+      "bundled": false,
+      "file": "echo-v1.zip",
+      "bytes": 19678287,
+      "sha256": "5fa591f5834542c472bda1c8abc733ff301542707572a4bfd73e760bf1ba6d19",
+      "mediaBytes": 19850911,
+      "files": 127
+    },
+    {
+      "id": "gizmo",
+      "name": "比特",
+      "bundled": false,
+      "file": "gizmo-v1.zip",
+      "bytes": 20525948,
+      "sha256": "cbe16541e6d3d5c6beb2a25f542bf6090eda8b2a033728da592aa7cd951924a3",
+      "mediaBytes": 20685035,
+      "files": 127
+    },
+    {
+      "id": "luna",
+      "name": "露娜",
+      "bundled": false,
+      "file": "luna-v1.zip",
+      "bytes": 21131216,
+      "sha256": "8b993ba952df879a7e062fe24f33dab25478473c4fcea3e9afd1839725f135d9",
+      "mediaBytes": 21293404,
+      "files": 127
+    },
+    {
+      "id": "nitrogen",
+      "name": "液氮",
+      "bundled": false,
+      "file": "nitrogen-v1.zip",
+      "bytes": 22477012,
+      "sha256": "8996bc3d4febd7464465864637c6bde4dfdfda811149fe4909f3c6c9d4d5624d",
+      "mediaBytes": 22635166,
+      "files": 127
+    },
+    {
+      "id": "nox",
+      "name": "无名",
+      "bundled": false,
+      "file": "nox-v1.zip",
+      "bytes": 17439165,
+      "sha256": "98fabb89604dfb1d1dceeba7b872041874d8c76aaf1ae24dab5bad11a26d7a78",
+      "mediaBytes": 17615573,
+      "files": 127
+    },
+    {
+      "id": "red-wolf",
+      "name": "红狼",
+      "bundled": false,
+      "file": "red-wolf-v1.zip",
+      "bytes": 17990407,
+      "sha256": "f5f51490200ed069b8d810cb7883c11aacada0584c0399607974650017dbc38c",
+      "mediaBytes": 18150339,
+      "files": 127
+    },
+    {
+      "id": "shepherd",
+      "name": "牧羊人",
+      "bundled": false,
+      "file": "shepherd-v1.zip",
+      "bytes": 18811655,
+      "sha256": "f0e14223d48641cbd8f90e6df8e2d7ff3f7d7044cba8e6449aa6bf8f88d571f6",
+      "mediaBytes": 18983298,
+      "files": 127
+    },
+    {
+      "id": "silverwing",
+      "name": "银翼",
+      "bundled": false,
+      "file": "silverwing-v1.zip",
+      "bytes": 22215396,
+      "sha256": "7b972c90375fc31ce4c2383549d0045d76ff87139a27c0e54d83b9ea9945611c",
+      "mediaBytes": 22368838,
+      "files": 127
+    },
+    {
+      "id": "sineva",
+      "name": "深蓝",
+      "bundled": false,
+      "file": "sineva-v1.zip",
+      "bytes": 19961500,
+      "sha256": "e5239466accb2cd644e4d35790698c868780fbee830bc2e3c1b69272ee45478b",
+      "mediaBytes": 20151806,
+      "files": 127
+    },
+    {
+      "id": "stinger",
+      "name": "蜂医",
+      "bundled": false,
+      "file": "stinger-v1.zip",
+      "bytes": 22439059,
+      "sha256": "9e3b9747ce55ea8ed7effdaf8f8f43dd65b6be75f7a7f385d6712b1118db94ca",
+      "mediaBytes": 22585180,
+      "files": 127
+    },
+    {
+      "id": "tempest",
+      "name": "疾风",
+      "bundled": false,
+      "file": "tempest-v1.zip",
+      "bytes": 23482760,
+      "sha256": "da5b0797bc8c5b8bf72f12285bbd8a1e3cc57eaeb50eb343528063af69e86293",
+      "mediaBytes": 23625518,
+      "files": 127
+    },
+    {
+      "id": "toxik",
+      "name": "蛊",
+      "bundled": false,
+      "file": "toxik-v1.zip",
+      "bytes": 19302528,
+      "sha256": "bac305c63bb1158c02625b82c063f877a664e04282fb79629c47a3dc5965ef2b",
+      "mediaBytes": 19447923,
+      "files": 127
+    },
+    {
+      "id": "uluru",
+      "name": "乌鲁鲁",
+      "bundled": false,
+      "file": "uluru-v1.zip",
+      "bytes": 22034743,
+      "sha256": "9803e8810747c9b5d6cccf9f748647ecf3cc463c6fa5cde5848a5992aae3bfc6",
+      "mediaBytes": 22195442,
+      "files": 127
+    },
+    {
+      "id": "vyron",
+      "name": "威龙",
+      "bundled": false,
+      "file": "vyron-v1.zip",
+      "bytes": 19239499,
+      "sha256": "81555a637ba398d1eb42b1b4a89e32504b4d62398c61a3578b930279de857737",
+      "mediaBytes": 19413634,
+      "files": 127
+    },
+    {
+      "id": "wayfarer",
+      "name": "旅人",
+      "bundled": false,
+      "file": "wayfarer-v1.zip",
+      "bytes": 20113443,
+      "sha256": "e3861aebed5e0ba533450c2c98e2f6b20f9ab31749b75d1bc1d89d2daeeb0e22",
+      "mediaBytes": 20279825,
+      "files": 127
+    },
+    {
+      "id": "wildfire",
+      "name": "野火",
+      "bundled": false,
+      "file": "wildfire-v1.zip",
+      "bytes": 20309834,
+      "sha256": "e418de6f453f92520abfedb01957831b8432e890588ce390301de7994fb35c93",
+      "mediaBytes": 20477672,
+      "files": 127
+    }
+  ]
+}

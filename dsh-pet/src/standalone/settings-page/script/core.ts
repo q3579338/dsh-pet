@@ -54,7 +54,8 @@ const FALLBACK_PHYSICS = ${JSON.stringify(consts.physics)};
 const FALLBACK_FONT = ${JSON.stringify(consts.font)};
 const FALLBACK_WEIGHTS = ${JSON.stringify(consts.weights)};
 const FALLBACK_INTERVAL_SEC = 300;
-const state = { config: null, meta: null, globals: null, pets: {}, prompts: {}, entry: 'main', petIndex: 0, dirty: false, dirtyAi: false, dirtyPets: false, dirtyMemory: false, voiceOptions: null, speechProviders: null };
+const state = { config: null, meta: null, globals: null, pets: {}, prompts: {}, entry: 'main', petIndex: 0, dirty: false, dirtyAi: false, dirtyPets: false, dirtyMemory: false, voiceOptions: null };
+const dirtyPetEntries = new Set();
 
 function byId(id) {
   return document.getElementById(id);
@@ -90,8 +91,16 @@ function setStatus(node, text, kind) {
   node.dataset.ok = kind === 'ok' ? 'true' : 'false';
 }
 
-function markDirty(value, scope = 'pets') {
-  state[scope === 'ai' ? 'dirtyAi' : scope === 'memory' ? 'dirtyMemory' : scope === 'selection' ? 'dirtySelection' : 'dirtyPets'] = value;
+function markDirty(value, scope = 'pets', entry = state.entry) {
+  if (scope === 'pets') {
+    if (value) dirtyPetEntries.add(entry);
+    else dirtyPetEntries.delete(entry);
+    state.dirtyPets = dirtyPetEntries.size > 0;
+  } else state[scope === 'ai' ? 'dirtyAi' : scope === 'memory' ? 'dirtyMemory' : 'dirtySelection'] = value;
+  if (scope !== 'memory') {
+    if (value) queueAutosave(scope, entry);
+    else autosaveQueue.delete(saveKey(scope, entry));
+  }
   state.dirty = state.dirtyAi || state.dirtyPets || state.dirtyMemory || !!state.dirtySelection;
   const badge = byId('dirty');
   if (badge) badge.hidden = !state.dirty;

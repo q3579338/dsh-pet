@@ -90,19 +90,19 @@ export default defineConfig([
       app: 'src/app/main.ts',
     },
     // zod 打进包：应用产物要做到「不依赖 node_modules」，而配置校验每次启动都要用。
-    // openai / @anthropic-ai/sdk 同样必须打进包：它们由 src/standalone/ai-transport.ts 顶层静态
-    // import，而 electron-builder 的 files 白名单不带 node_modules；留成外部裸 import 时，产物
-    // 一旦离开项目目录（例如解压到 Downloads）就会 ERR_MODULE_NOT_FOUND。
+    // 仅错误类型随主进程启动，两个 SDK 按协议延迟加载。所有子路径也需打包，
+    // 使独立应用在没有 node_modules 的电脑上也能打开对话。
     // @electron/get 与 @electron-internal/extract-zip 保持外部——它们只在「下载 Electron」时被
     // 动态解析，应用模式永远不走那条路（见 src/host/helper-process.ts 的 import 注释）。
     noExternal: [
       /^@deepseek-ai\/(?:dsh-home-paths|dsh-credentials|dsh-llm)$/,
       /^zod$/,
-      /^openai$/,
-      /^@anthropic-ai\/sdk$/,
+      /^openai(?:\/|$)/,
+      /^@anthropic-ai\/sdk(?:\/|$)/,
       // 语音合成：运行时才 import，但应用产物无 node_modules，必须内联（连它的 ws 一起）。
       /^@andresaya\/edge-tts(?:\/|$)/,
       /^undici$/,
+      /^fflate$/,
     ],
     external: ['electron', /^@electron\//, /^node:/, /^@deepseek-ai\/(?!dsh-home-paths$|dsh-credentials$|dsh-llm$)/],
     alias: {
@@ -118,6 +118,7 @@ export default defineConfig([
     // platform 覆盖成 browser，否则 tsdown 会按 node 口径解析并留下 node: 内置依赖。
     platform: 'browser',
     target: 'es2020',
+    minify: true,
     entry: {
       'chat-panel': 'src/standalone/settings-page/chat-mount.ts',
     },

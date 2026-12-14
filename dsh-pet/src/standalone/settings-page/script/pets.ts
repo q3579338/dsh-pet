@@ -1,7 +1,7 @@
 /**
  * 「桌宠配置」面板的草稿与保存：条目切换、实例列表的读入、面板装配与两个写接口。
  *
- * 编辑的是一份草稿（state.pets），只有点保存才写盘：main 条目连同全局字段走 PUT /config，
+ * 编辑草稿由 autosave 串行保存：main 条目连同全局字段走 PUT /config，
  * 其余条目走 POST /pet-config。单只宠物的字段与增删见 ./pet-card，条目级全局字段见 ./globals。
  * @module dsh-pet/src/standalone/settings-page/script/pets
  */
@@ -64,13 +64,14 @@ function pickGlobals(main) {
 
 function initDrafts(config) {
   state.config = config;
-  state.globals = pickGlobals(config.main);
+  if (!dirtyPetEntries.has('main')) state.globals = pickGlobals(config.main);
+  const previousPets = state.pets;
   state.pets = {};
   state.prompts = {};
   for (const key of Object.keys(config)) {
     const conf = config[key];
     if (!conf || !Array.isArray(conf.pets)) continue;
-    state.pets[key] = cloneJson(conf.pets);
+    state.pets[key] = dirtyPetEntries.has(key) && previousPets[key] ? previousPets[key] : cloneJson(conf.pets);
     if (typeof conf.whisperPrompt === 'string') state.prompts[key] = conf.whisperPrompt;
   }
   if (!state.pets.main) state.pets.main = [];
@@ -88,12 +89,15 @@ function currentPet() {
 }
 
 function entryTabs(keys) {
-  const tabs = keys.map((key) => tabButton(key === 'main' ? '默认条目' : key, key === state.entry, () => {
-    state.entry = key;
+  const options = keys.map(key => make('option', { value: key, text: key === 'main' ? '大肥鱼与全局设置' :
+    (state.pets[key][0] && state.pets[key][0].name) || key }));
+  const select = make('select', { 'aria-label': '角色配置', onchange: event => {
+    state.entry = event.currentTarget.value;
     state.petIndex = 0;
     renderPetsPanel();
-  }));
-  return make('div', { class: 'tabs' }, tabs);
+  } }, options);
+  select.value = state.entry;
+  return make('label', { class: 'pet-entry-choice' }, ['角色配置', select]);
 }
 
 function packNote() {
@@ -114,6 +118,7 @@ function renderPetsPanel() {
     for (const builder of globalCards()) host.append(builder());
   } else {
     host.append(packNote());
+    if (state.entry === 'maixiaowen') host.append(deltaGraphicsCard());
   }
 }
 
@@ -154,49 +159,34 @@ function petsBody() {
   });
 }
 
-async function savePets() {
-  const status = byId('pet-status');
-  const saveBtn = byId('pet-save');
-  if (state.entry === 'main' && currentPets().length === 0) {
-    setStatus(status, '默认条目至少要保留一只宠物，否则宿主会拒绝保存。', 'error');
-    return;
+function savePets() { return saveNow('pets'); }
+
+async function writePets(entry, interactive) {
+  if (!state.pets[entry]?.length) throw new Error('至少要保留一只宠物。');
+  if (entry === 'main' && state.pets.main.some(pet => pet.sizePercent !== undefined &&
+      (!Number.isFinite(pet.sizePercent) || pet.sizePercent < 1)))
+    throw new Error('占屏宽度请输入不小于 1 的数字，或留空。');
+  const main = entry === 'main';
+  const body = cloneJson(main ? petsBody() : { entry, pets: state.pets[entry] });
+  let merged = await callApi(main ? 'PUT' : 'POST', main ? '/config' : '/pet-config', body);
+  if (main && merged?.ok === false && merged.reason === 'user-config-unparsable') {
+    if (!interactive) throw new Error('用户配置文件无法解析。点「立即保存」查看可用的修复操作。');
+    const confirmed = await confirmDialog({
+      title: '配置文件无法解析',
+      text: (merged.userFile || '用户配置') + '\\n重建会清除无法解析的旧内容。',
+      confirmLabel: '覆盖保存',
+      danger: true,
+    });
+    if (!confirmed) throw new Error('已取消重建配置。');
+    merged = await callApi('PUT', '/config?force=1', body);
   }
-  saveBtn.disabled = true;
-  setStatus(status, '正在保存…');
-  try {
-    let merged;
-    if (state.entry === 'main') {
-      merged = await callApi('PUT', '/config', petsBody());
-      if (merged && merged.ok === false && merged.reason === 'user-config-unparsable') {
-        const file = merged.userFile ? String(merged.userFile) : '用户配置';
-        const confirmed = await confirmDialog({
-          title: '配置文件无法解析',
-          text: file + '\\n继续保存会按白名单重建这个文件，里面其它内容会丢失。',
-          confirmLabel: '覆盖保存',
-          danger: true,
-        });
-        if (!confirmed) {
-          setStatus(status, '已取消保存。', 'error');
-          return;
-        }
-        merged = await callApi('PUT', '/config?force=1', petsBody());
-      }
-    } else {
-      merged = await callApi('POST', '/pet-config', { entry: state.entry, pets: currentPets() });
-    }
-    if (!merged || merged.ok === false) {
-      setStatus(status, (merged && (merged.message || merged.reason)) || '宿主拒绝了这次保存。', 'error');
-      return;
-    }
-    initDrafts(merged);
-    markDirty(false);
-    renderPetsPanel();
-    setStatus(status, '已保存到本机。', 'ok');
-  } catch (error) {
-    setStatus(status, error && error.message ? error.message : String(error), 'error');
-  } finally {
-    saveBtn.disabled = false;
-  }
+  if (!merged || merged.ok === false)
+    throw new Error(merged?.message || merged?.reason || '宿主没有保存这次设置。');
+
+  // Update the last saved state while keeping the objects that form controls edit.
+  // A response for another entry must never replace its live draft or move the cursor.
+  state.config = merged;
+  if (!state.dirtySelection) initPetSelection(merged);
 }
 `;
 }
