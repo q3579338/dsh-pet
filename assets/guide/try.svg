@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="56" viewBox="0 0 150 56" role="img" aria-label="在线试穿">
+  <rect x="1" y="4" width="148" height="51" rx="15" fill="#b2cbec"/>
+  <rect x="1" y="1" width="148" height="50" rx="15" fill="#eef6ff" stroke="#b2cbec" stroke-width="1.5"/>
+  <g transform="translate(20 14)" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke="#2551ba" stroke-width="2"><path d="M9 6a3 3 0 1 1 4 2.8q-1 .4-1 2L2.8 17a1 1 0 0 0 .5 2h17.4a1 1 0 0 0 .5-2L12 10.8"/></g>
+  <text x="89" y="32" text-anchor="middle" font-family="Arial,'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="17" font-weight="bold" fill="#2551ba">在线试穿</text>
+</svg>

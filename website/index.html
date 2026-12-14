@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>大肥鱼换装版 · 会换衣服、陪你聊天的 Windows 桌宠 | SATLOOT</title>
+    <meta
+      name="description"
+      content="给大肥鱼换上午夜小黑裙，看看她怎么拉小提琴。在线试穿四套衣服、预览真实动作。Windows x64 桌面宠物，支持 21 个角色、多宠同屏与语音聊天。"
+    />
+    <meta name="theme-color" content="#ecf8ff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="大肥鱼换装版 · 今天穿哪套陪你呀？" />
+    <meta
+      property="og:description"
+      content="在线试穿 4 套衣服，预览吃西瓜、撸猫和拉琴。下载 Windows 桌宠，和 21 位小伙伴见面。"
+    />
+    <meta property="og:image" content="{{origin}}/bigfish.png" />
+    <meta property="og:url" content="{{origin}}/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="{{origin}}/" />
+    <link rel="icon" href="{{whale.svg}}" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{style.css}}" />
+    <script defer src="{{app.js}}"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+      <defs>
+        <symbol id="i-git" viewBox="0 0 24 24">
+          <path
+            stroke="none"
+            fill="currentColor"
+            d="M12 .9a11.4 11.4 0 0 0-3.6 22.2c.57.1.78-.25.78-.55v-2.12c-3.2.68-3.88-1.36-3.88-1.36-.53-1.34-1.3-1.7-1.3-1.7-1.04-.7.08-.7.08-.7 1.15.09 1.77 1.18 1.77 1.18 1.02 1.75 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.54-.29-5.2-1.27-5.2-5.68 0-1.25.45-2.29 1.17-3.09-.12-.29-.51-1.46.11-3.06 0 0 .96-.3 3.16 1.18a10.93 10.93 0 0 1 5.76 0c2.2-1.48 3.16-1.18 3.16-1.18.62 1.6.23 2.77.11 3.06.73.8 1.17 1.84 1.17 3.09 0 4.42-2.67 5.38-5.22 5.66.41.35.78 1.05.78 2.13v3.17c0 .31.2.66.79.55A11.4 11.4 0 0 0 12 .9Z"
+          />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4" />
+        </symbol>
+        <symbol id="i-win" viewBox="0 0 24 24">
+          <path
+            stroke="none"
+            fill="currentColor"
+            d="m1 4 9.4-1.3v8.6H1zm11-1.5L23 1v10.3H12zm-11 10h9.4v8.6L1 19.8zm11 0h11V23l-11-1.6z"
+          />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path d="M6 4.8Q6 3 8 4l12 7q1.6 1 0 2L8 20q-2 1-2-.9Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 50 50">
+          <path
+            fill="currentColor"
+            d="M23 5Q25-3 28 5C30 15 33 20 44 22Q53 25 44 28C33 30 30 34 28 45Q25 53 22 45C20 34 16 30 5 28Q-3 25 5 22Q20 19 23 5Z"
+          />
+        </symbol>
+        <symbol id="i-hanger" viewBox="0 0 24 24">
+          <path d="M9 6a3 3 0 1 1 4 2.8q-1 .4-1 2L2.8 17a1 1 0 0 0 .5 2h17.4a1 1 0 0 0 .5-2L12 10.8" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-cloud" viewBox="0 0 200 85">
+          <path
+            fill="currentColor"
+            d="M12 78c-26 0-2-35 22-30 4-26 31-33 46-23 28-51 89-14 82 21 36-6 52 33 15 33Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <a href="#start" class="skip">跳到下载区</a>
+    <div class="sky" id="home">
+      <header class="wrap">
+        <a href="#home" class="brand" aria-label="SATLOOT 大肥鱼首页"
+          ><img src="{{whale.svg}}" width="56" height="46" alt="" />SATLOOT</a
+        >
+        <nav aria-label="页面导航">
+          <a href="#dress">换衣间</a><a href="#actions">动作剧场</a><a href="#pals">宠物图鉴</a
+          ><a href="#help">安装与帮助</a>
+        </nav>
+        <a class="github" href="https://github.com/q3579338/dsh-pet"
+          ><svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-git" /></svg> GitHub
+          <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-arrow" /></svg
+        ></a>
+      </header>
+      <div class="wrap intro" id="start">
+        <div class="pitch">
+          <div class="eyebrow">
+            <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-win" /></svg> Windows 桌面宠物
+          </div>
+          <h1><span>大肥鱼</span><b>换装版</b></h1>
+          <p class="hook">上班陪你敲键盘，摸鱼陪你吃西瓜。</p>
+          <p class="description">
+            给她换身衣服，聊两句，或是叫上小黄鸡一起玩。<br />4 套衣服，每套 114 个动作，21 只小伙伴等你选。
+          </p>
+          <div class="buttons">
+            <a class="btn primary" href="{{file}}win-x64.zip"
+              ><svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-down" /></svg>下载 Windows
+              版</a
+            >
+            <a class="btn secondary" href="#actions"
+              ><svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-play" /></svg>看她动一动</a
+            >
+          </div>
+          <div class="spec">Windows x64 <b>·</b> 899 MiB <b>·</b> 解压即用 <a href="#help">安装说明</a></div>
+        </div>
+        <section id="dress" class="dressing" aria-label="大肥鱼在线换衣间">
+          <div class="halo"></div>
+          <svg aria-hidden="true" class="ic cloud c1" width="20" height="20"><use href="#i-cloud" /></svg
+          ><svg aria-hidden="true" class="ic cloud c2" width="20" height="20"><use href="#i-cloud" /></svg>
+          <svg aria-hidden="true" class="ic spark s1" width="20" height="20"><use href="#i-star" /></svg
+          ><svg aria-hidden="true" class="ic spark s2" width="20" height="20"><use href="#i-star" /></svg
+          ><svg aria-hidden="true" class="ic spark s3" width="20" height="20"><use href="#i-star" /></svg
+          ><svg aria-hidden="true" class="ic spark s4" width="20" height="20"><use href="#i-star" /></svg>
+          <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
+          <p class="say" id="greeting">今天穿哪套陪你呀？</p>
+          <div class="floor"></div>
+          <button type="button" id="next" aria-label="换下一套衣服">
+            <img
+              src="{{cafe.png}}"
+              fetchpriority="high"
+              id="look"
+              width="483"
+              height="690"
+              alt="穿着焦糖咖啡馆套装的大肥鱼"
+            />
+          </button>
+          <div class="choose" role="group" aria-label="选择一套衣服">
+            <button
+              type="button"
+              aria-label="试穿原版女仆装"
+              title="原版女仆装"
+              data-style="original"
+              data-name="原版女仆装"
+              data-greeting="今天也请多关照！"
+              aria-pressed="false"
+            >
+              <img src="{{original.png}}" alt="" />
+            </button>
+            <button
+              type="button"
+              aria-label="试穿午夜小黑裙"
+              title="午夜小黑裙"
+              data-style="midnight"
+              data-name="午夜小黑裙"
+              data-greeting="要一起去听音乐会吗？"
+              aria-pressed="false"
+            >
+              <img src="{{midnight.png}}" alt="" />
+            </button>
+            <button
+              type="button"
+              aria-label="试穿焦糖咖啡馆"
+              title="焦糖咖啡馆"
+              data-style="cafe"
+              data-name="焦糖咖啡馆"
+              data-greeting="今天穿哪套陪你呀？"
+              aria-pressed="true"
+            >
+              <img src="{{cafe.png}}" alt="" />
+            </button>
+            <button
+              type="button"
+              aria-label="试穿月鲸睡衣"
+              title="月鲸睡衣"
+              data-style="moon"
+              data-name="月鲸睡衣"
+              data-greeting="再聊五分钟就睡哦。"
+              aria-pressed="false"
+            >
+              <img src="{{moon.png}}" alt="" />
+            </button>
+          </div>
+          <div class="selection">
+            <button id="prevLook" aria-label="上一套">
+              <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-next" /></svg></button
+            ><strong aria-live="polite" id="suit">焦糖咖啡馆</strong
+            ><button id="nextLook" aria-label="下一套">
+              <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-next" /></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+      <svg class="water" aria-hidden="true" viewBox="0 0 1600 138" preserveAspectRatio="none">
+        <path fill="#9edbfb" opacity=".36" d="M0 45Q146 7 321 60T720 66T1100 52Q1350 97 1600 20V140H0Z" />
+        <path fill="#c3e8fc" d="M0 38Q230 137 510 78T1050 59T1600 45V140H0Z" />
+        <path stroke="#fff" stroke-width="3" fill="none" opacity=".65" d="M0 52Q200 141 507 86T1050 65T1600 52" />
+        <path fill="#fffdf8" d="M0 94Q235 41 506 100T1150 91Q1413 39 1600 89V140H0Z" />
+      </svg>
+    </div>
+    <main>
+      <div class="showcase wrap">
+        <section id="actions" class="section actblock">
+          <div class="actcopy">
+            <p class="kicker">动作小剧场</p>
+            <h2>说一句，看她怎么接</h2>
+            <p class="info">她会把回答写在头顶的气泡里，还会跟着对话做动作。点下面的台词，看看她的四套衣服。</p>
+            <div class="lines" aria-label="动作片段" role="group">
+              <button
+                type="button"
+                aria-pressed="true"
+                data-file="{{maid.webp}}"
+                data-video="{{maid.webm}}"
+                data-reply="啊呜！最甜的一块留给你～"
+                data-look="原版女仆装"
+                data-action="吃西瓜"
+              >
+                <span aria-hidden="true">🍉</span>吃块西瓜吧
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                data-file="{{midnight.webp}}"
+                data-video="{{midnight.webm}}"
+                data-reply="嘘，第一排留给你啦。"
+                data-look="午夜小黑裙"
+                data-action="小提琴演奏"
+              >
+                <span aria-hidden="true">🎻</span>拉首曲子听听
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                data-file="{{cafe.webp}}"
+                data-video="{{cafe.webm}}"
+                data-reply="你听，它在打呼噜！"
+                data-look="焦糖咖啡馆"
+                data-action="撸猫"
+              >
+                <span aria-hidden="true">🐈</span>抱抱小猫
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                data-file="{{moon.webp}}"
+                data-video="{{moon.webm}}"
+                data-reply="我才没睡……刚才在眨眼。"
+                data-look="月鲸睡衣"
+                data-action="打瞌睡被惊醒"
+              >
+                <span aria-hidden="true">🌙</span>困了就睡吧
+              </button>
+            </div>
+          </div>
+          <div class="desktop">
+            <div class="bar"><i></i><i></i><i></i><span>动作预览 · 静音</span></div>
+            <div class="wall">
+              <div class="hills"></div>
+              <div class="sun"></div>
+              <svg aria-hidden="true" class="ic floatcloud" width="20" height="20"><use href="#i-cloud" /></svg
+              ><svg aria-hidden="true" class="ic floatcloud alt" width="20" height="20">
+                <use href="#i-cloud" />
+              </svg>
+              <div class="performance">
+                <div class="reply" id="reply" aria-live="polite">啊呜！最甜的一块留给你～</div>
+                <video
+                  id="clip"
+                  muted
+                  loop
+                  playsinline
+                  preload="none"
+                  width="240"
+                  height="240"
+                  aria-label="原版女仆装，吃西瓜"
+                ></video>
+                <img alt="原版女仆装，吃西瓜" id="alternate" width="240" height="240" hidden />
+              </div>
+              <div class="now" id="actionName">原版女仆装 · 吃西瓜</div>
+              <button type="button" id="pause">暂停</button>
+            </div>
+          </div>
+        </section>
+        <section class="features" aria-label="桌宠的更多玩法">
+          <div>
+            <span class="featureicon"
+              ><svg viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="11" y="3" width="10" height="17" rx="5" />
+                <path d="M6 15a10 10 0 0 0 20 0M16 25v4m-5 0h10" /></svg
+            ></span>
+            <h3>腾不出手？直接说</h3>
+            <p>选星铃、糖芽或团子聊天。她还在说话时，也能开口打断。</p>
+          </div>
+          <div>
+            <span class="featureicon"
+              ><svg viewBox="0 0 32 32" aria-hidden="true">
+                <path
+                  d="M8 4h17a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM4 10h5m-5 6h5m-5 6h5"
+                />
+                <path d="M18 21l-5-5c-2.8-3.6 1.4-6.8 5-3.8 3.5-3 7.8.2 5 3.8Z" /></svg
+            ></span>
+            <h3>叫你喜欢的名字</h3>
+            <p>告诉她怎么称呼你。想改掉某条长期记忆，随时去「记忆」页管理。</p>
+          </div>
+          <div>
+            <span class="featureicon"
+              ><svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M5 7h9l3 3h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                <path d="m11 18 3 3 7-7" /></svg
+            ></span>
+            <h3>工作也有小帮手</h3>
+            <p>接上 Codex 或国内版 WorkBuddy，查看任务状态和对应账号的剩余额度。</p>
+          </div>
+        </section>
+        <section id="pals" class="section family">
+          <div class="kicker">宠物图鉴</div>
+          <h2>挑一只，还是一起养？</h2>
+          <p class="info">这四位都在绿色版里。默认只显示一只，在「宠物」里可以开启多宠同屏。</p>
+          <div class="characters">
+            <figure>
+              <img src="{{original.png}}" loading="lazy" width="136" height="136" alt="" />
+              <figcaption>大肥鱼<span>换衣间的主人</span></figcaption>
+            </figure>
+            <figure>
+              <img src="{{pet-maixiaowen.png}}" loading="lazy" width="136" height="136" alt="" />
+              <figcaption>麦晓雯<span>水墨云图</span></figcaption>
+            </figure>
+            <figure>
+              <img src="{{pet-yellow-chick.png}}" loading="lazy" width="136" height="136" alt="" />
+              <figcaption>小黄鸡<span>毛茸茸的跟班</span></figcaption>
+            </figure>
+            <figure>
+              <img src="{{pet-dalmatian.png}}" loading="lazy" width="136" height="136" alt="" />
+              <figcaption>斑点狗<span>摇尾巴的好朋友</span></figcaption>
+            </figure>
+          </div>
+          <details class="expand">
+            <summary>
+              还有 17 位小伙伴
+              <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-plus" /></svg>
+            </summary>
+            <ul class="roster">
+              {{optional}}
+            </ul>
+            <p>在「宠物 → 更多角色」里下载喜欢的角色，也可以一次带走全部扩展。</p>
+            <a href="{{file}}optional-pets.zip"
+              ><svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-down" /></svg>下载 17
+              位角色离线包 · 335 MiB</a
+            >
+          </details>
+        </section>
+      </div>
+      <section id="help">
+        <div class="wrap section faq">
+          <div>
+            <div class="kicker">安装与帮助</div>
+            <h2>把她接回桌面</h2>
+            <ol>
+              <li><span>1</span>下载 Windows 绿色版，完整解压 ZIP。</li>
+              <li><span>2</span>打开文件夹，运行 <code>Codex-BigFish.exe</code>。</li>
+              <li><span>3</span>双击桌宠聊天，在「宠物」里打开换衣间。</li>
+            </ol>
+            <a class="btn primary" href="{{file}}win-x64.zip"
+              ><svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-down" /></svg>下载 Windows
+              版</a
+            >
+            <div class="spec">
+              v{{version}} <b>·</b>
+              <a href="{{release}}"
+                >GitHub 发布页
+                <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-arrow" /></svg
+              ></a>
+            </div>
+          </div>
+          <div class="questions">
+            <details>
+              <summary>
+                需要安装 DeepSeek 或登录账号吗？<svg aria-hidden="true" class="ic" width="20" height="20">
+                  <use href="#i-plus" />
+                </svg>
+              </summary>
+              <p>
+                看动画、拖动和换装都不需要安装 DeepSeek，也不用登录模型账号。想让她接话，在「配置」里选择自己的
+                Codex、国内版 WorkBuddy 或其他可用连接。聊天和语音可能联网，使用相应账号的额度。
+              </p>
+            </details>
+            <details>
+              <summary>
+                能用语音聊天吗？<svg aria-hidden="true" class="ic" width="20" height="20">
+                  <use href="#i-plus" />
+                </svg>
+              </summary>
+              <p>
+                可以。在「对话」里选择语音模式。自定义语音是测试功能，提供星铃、糖芽和团子，朗读文本会发给在线语音服务。Codex
+                自定义语音默认使用
+                Fast，通常消耗约两倍账号额度，通话前可切换到标准档。可用性和速度取决于账号、模型与网络。
+              </p>
+            </details>
+            <details>
+              <summary>
+                手机和 Mac 也能用吗？<svg aria-hidden="true" class="ic" width="20" height="20">
+                  <use href="#i-plus" />
+                </svg>
+              </summary>
+              <p>这版桌宠支持 Windows x64。手机和 Mac 可以在这个页面试穿、看动作，再到 Windows 电脑上下载。</p>
+            </details>
+            <details>
+              <summary>
+                角色离线包放在哪里？<svg aria-hidden="true" class="ic" width="20" height="20">
+                  <use href="#i-plus" />
+                </svg>
+              </summary>
+              <p>
+                先解压<a href="{{file}}optional-pets.zip">可选离线包</a>，把 <code>pet-packs-v1</code> 文件夹放在
+                <code>Codex-BigFish.exe</code> 旁。里面的小 ZIP 保留原样，再到「宠物 →
+                更多角色」点击「下载并启用」。
+              </p>
+            </details>
+            <details>
+              <summary>
+                升级和校验要注意什么？<svg aria-hidden="true" class="ic" width="20" height="20">
+                  <use href="#i-plus" />
+                </svg>
+              </summary>
+              <p>
+                从系统托盘退出旧版，将新版完整解压到新目录。聊天和记忆默认保留在本机用户目录。此 Windows
+                包未签名，请使用<a href="{{release}}">项目发布页</a>的下载地址，并对照
+                <a href="{{sum}}">SHA-256 校验文件</a>检查完整性。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="footerbrand">
+          <a href="https://satloot.com/" class="brand"
+            ><img width="45" height="38" alt="" src="{{whale.svg}}" />SATLOOT</a
+          ><a href="https://github.com/q3579338/dsh-pet"
+            >开源仓库 <svg aria-hidden="true" class="ic" width="20" height="20"><use href="#i-arrow" /></svg></a
+          ><a href="https://github.com/q3579338/dsh-pet/blob/codex/codex-companion/CODEX.md">使用指南</a
+          ><a href="https://github.com/q3579338/dsh-pet/blob/codex/codex-companion/DISTRIBUTION.md">许可与分发</a>
+        </div>
+        <p>
+          大肥鱼换装版是基于
+          <a href="https://github.com/PC2005-cloud/dsh-pet">PC2005-cloud/dsh-pet</a> 的社区改编。角色原型来自
+          <a href="https://space.bilibili.com/4456176">@上善无形</a>，女仆鲸鱼娘设计来自
+          <a href="https://space.bilibili.com/4168597">@ZipZipPipe</a>。大肥鱼形象及换装改编遵循
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a
+          >，仅限非商业使用。
+        </p>
+        <p>
+          项目源码沿用 MIT，包含语音组件的发行程序按 GPL-3.0-only
+          分发。站内展示的是实际动作片段与示例台词，聊天回复会随模型而变化。其他角色相关权利归相应权利人所有。
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
